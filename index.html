@@ -1,0 +1,2913 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap" rel="stylesheet">
+<title>Elephant Fart Ragdoll</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 44px; left: 16px; color: #fff; text-shadow: 0 2px 4px #000; font-size: 18px; line-height: 1.5; pointer-events: none; }
+  #help { position: fixed; bottom: 56px; left: 16px; right: 16px; text-align: center; color: #fff; text-shadow: 0 2px 4px #000; font-size: 15px; pointer-events: none; }
+  #fuelWrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(320px, calc(100% - 32px)); height: 22px; border: 3px solid #fff; border-radius: 12px; background: rgba(0,0,0,.4); overflow: hidden; pointer-events: none; }
+  #fuel { height: 100%; width: 100%; background: linear-gradient(90deg, #7a9a1e, #d4e157); }
+  #charge { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: rgba(255,255,255,.75); }
+  #fuelLabel { position: absolute; inset: 0; text-align: center; font: 700 13px/22px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+  #hpWrap { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: min(360px, calc(100% - 32px)); height: 20px; border: 3px solid #fff; border-radius: 12px; background: rgba(0,0,0,.45); overflow: hidden; pointer-events: none; }
+  #hp { height: 100%; width: 100%; background: linear-gradient(90deg, #b30000, #ff5a3c); }
+  #hpLabel { position: absolute; inset: 0; text-align: center; font: 700 12px/20px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+  #battleBanner { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 5; color: #fff; text-align: center; font: 900 clamp(18px, 3vw, 32px) system-ui; letter-spacing: .08em; text-shadow: 0 3px 10px #230000, 0 0 22px #d82b19; pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+  #battleBanner.show { opacity: 1; }
+  #battleBanner small { display: block; font: 700 13px system-ui; letter-spacing: .02em; color: #ffe2bd; }
+  #battleHud { position: fixed; top: 12px; right: 16px; color: #ffe7cf; text-align: right; font: 800 15px system-ui; text-shadow: 0 2px 5px #000; pointer-events: none; }
+  /* ---- The Royal Trunk Emporium ---- */
+  #shopVeil { position: fixed; inset: 0; display: none; z-index: 20; background: radial-gradient(ellipse at center, rgba(40,20,0,.35), rgba(0,0,0,.82)); backdrop-filter: blur(6px) saturate(1.3); -webkit-backdrop-filter: blur(6px) saturate(1.3); }
+  #shopVeil.open { display: grid; place-items: center; animation: veilIn .35s ease-out; }
+  #shop { position: relative; width: min(780px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; padding: 26px 24px 18px; border-radius: 22px; color: #fff5d6;
+    background: linear-gradient(160deg, rgba(48,22,70,.97), rgba(18,10,34,.97) 55%, rgba(40,14,24,.97)) padding-box,
+                linear-gradient(135deg, #fff1b0, #d49a1a 25%, #6b4300 50%, #f5d46a 75%, #a06a00) border-box;
+    border: 3px solid transparent; box-shadow: 0 0 0 1px rgba(255,220,120,.25), 0 30px 80px rgba(0,0,0,.7), 0 0 60px rgba(255,190,60,.25), inset 0 0 80px rgba(255,180,60,.08);
+    font-family: system-ui, sans-serif; animation: shopIn .45s cubic-bezier(.2,1.4,.4,1); scrollbar-width: thin; }
+  #shop::before { content: ""; position: absolute; inset: 0; border-radius: 20px; pointer-events: none; background: radial-gradient(circle at 15% 0%, rgba(255,215,120,.22), transparent 40%), radial-gradient(circle at 90% 100%, rgba(255,90,160,.14), transparent 45%); }
+  #shop .sparkle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff7c8; box-shadow: 0 0 8px 2px #ffd65c; pointer-events: none; animation: twinkle 2.4s ease-in-out infinite; }
+  #shop header { position: relative; display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  #shop .crest { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 36px;
+    background: radial-gradient(circle at 35% 30%, #fff3b8, #e0a520 45%, #7a4b00); box-shadow: 0 0 0 3px rgba(255,235,160,.6), 0 0 26px rgba(255,200,70,.7); animation: crestFloat 3s ease-in-out infinite; }
+  #shop h2 { margin: 0; font: 900 clamp(20px, 4vw, 32px) "Cinzel", Georgia, serif; letter-spacing: .06em; line-height: 1.05;
+    background: linear-gradient(100deg, #b37400 0%, #ffe9a0 20%, #fff 28%, #ffd45a 36%, #b37400 60%, #ffe9a0 80%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 4s linear infinite; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  #shop .tagline { font: italic 14px Georgia, serif; color: #e8cf98; opacity: .85; margin-top: 4px; }
+  #shop .purse { margin-left: auto; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; font: 800 22px system-ui, sans-serif; color: #fff2b8;
+    background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,.25)); box-shadow: inset 0 0 0 1px rgba(255,210,100,.45), 0 0 18px rgba(255,190,60,.25); }
+  #shop .purse.bump { animation: bump .45s ease-out; }
+  #shop .coin { display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff6c0, #ffc933 40%, #a86c00); box-shadow: 0 0 0 2px #7a4d00 inset, 0 0 10px rgba(255,200,60,.8); }
+  #shopStats { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  #shopStats span { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #ffe9b0; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,220,140,.22); }
+  #shopItems { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  #shop .card { position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: center; padding: 14px; border-radius: 16px; cursor: pointer; text-align: left; color: inherit; font: inherit;
+    border: 1px solid rgba(255,215,120,.35); background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.02)); overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s; animation: cardIn .5s both; }
+  #shop .card::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent); transform: skewX(-20deg); transition: left .6s; pointer-events: none; }
+  #shop .card:not(.cant):hover, #shop .card:not(.cant):focus-visible { transform: translateY(-3px) scale(1.02); border-color: #ffd65c; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 24px rgba(255,200,70,.35); outline: none; }
+  #shop .card:not(.cant):hover::after { left: 120%; }
+  #shop .card .gem { grid-row: span 3; width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; font-size: 30px; box-shadow: inset 0 -6px 12px rgba(0,0,0,.35), inset 0 4px 10px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.4); }
+  #shop .card .name { font-weight: 800; font-size: 15px; color: #fff; padding-right: 22px; }
+  #shop .card .desc { font-size: 12.5px; color: #e9d6b0; opacity: .85; line-height: 1.3; }
+  #shop .card .foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  #shop .card .price { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; font-weight: 900; font-size: 14px; color: #2b1800; background: linear-gradient(180deg, #ffe58a, #f0b020); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  #shop .card .owned { font-size: 12px; font-weight: 700; color: #b9f59a; }
+  #shop .card .key { position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font: 800 12px system-ui; color: #ffe9a8; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(255,220,140,.4); }
+  #shop .card.cant { cursor: not-allowed; filter: grayscale(.75) brightness(.7); }
+  #shop .card.cant .price { background: linear-gradient(180deg, #bbb, #777); }
+  #shop .card .need { font-size: 12px; font-weight: 700; color: #ff9f8a; }
+  #shop .card.bought { animation: bought .6s ease-out; }
+  #shop .floater { position: absolute; z-index: 3; pointer-events: none; font: 900 20px system-ui; color: #b9ff8a; text-shadow: 0 0 10px rgba(120,255,80,.8), 0 2px 4px #000; animation: floatUp 1s ease-out forwards; }
+  #shop footer { position: relative; margin-top: 16px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12.5px; color: #d9c08c; }
+  #shop kbd { padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,.45); box-shadow: inset 0 -2px 0 rgba(255,220,140,.35); font: 700 12px system-ui; color: #ffe9a8; }
+  #shop .close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; cursor: pointer; font-size: 18px; color: #ffe9a8; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,220,140,.4); z-index: 2; }
+  #shop .close:hover { background: rgba(255,200,80,.25); }
+  @keyframes veilIn { from { opacity: 0; } }
+  @keyframes shopIn { from { opacity: 0; transform: scale(.85) translateY(30px); } }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes shimmer { to { background-position: -250% 0; } }
+  @keyframes crestFloat { 50% { transform: translateY(-4px) rotate(-4deg); } }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.3); } }
+  @keyframes bump { 40% { transform: scale(1.18); box-shadow: inset 0 0 0 1px #ffd65c, 0 0 30px rgba(255,200,60,.8); } }
+  @keyframes bought { 0% { box-shadow: 0 0 0 0 rgba(150,255,100,.9); border-color: #b9ff8a; } 100% { box-shadow: 0 0 0 22px rgba(150,255,100,0); } }
+  @keyframes floatUp { to { opacity: 0; transform: translateY(-50px) scale(1.2); } }
+  @media (max-width: 520px) { #shop header { flex-wrap: wrap; } #shop .purse { margin-left: 0; } #shop .crest { width: 48px; height: 48px; font-size: 26px; } }
+  #rage { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,0) 35%, rgba(90,0,0,.95) 100%); }
+  #cosmicCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 20; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="rage"></div>
+<canvas id="cosmicCanvas" aria-hidden="true"></canvas>
+<div id="hud"></div>
+<div id="battleHud"></div><div id="battleBanner"></div>
+<div id="hpWrap"><div id="hp"></div><div id="hpLabel"></div></div>
+<div id="shopVeil"><div id="shop" role="dialog" aria-label="Shop">
+  <button class="close" id="shopClose" aria-label="Close shop">✕</button>
+  <header><div class="crest">🐘</div><div><h2>The Royal Trunk Emporium</h2><div class="tagline">Fine upgrades for the discerning elephant</div></div><div class="purse" id="shopCoins"></div></header>
+  <div id="shopStats"></div>
+  <div id="shopItems"></div>
+  <footer><span><kbd>1</kbd>–<kbd>7</kbd> or click to buy</span><span><kbd>B</kbd> or <kbd>Esc</kbd> to leave</span></footer>
+</div></div>
+<div id="help">F = trunk smash · Q = ground stomp · SHIFT = dodge · SPACE = fart blast (hold to charge) · WASD = move/turn · E = car · B = shop · R = restart</div>
+<div id="fuelWrap"><div id="fuel"></div><div id="charge"></div><div id="fuelLabel">GAS</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { clone as cloneModel } from 'three/addons/utils/SkeletonUtils.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const GRAVITY = 16, FART_UP = 14, FART_FWD = 9, FART_COST = 18;
+const FUEL_MAX = 100, FUEL_REGEN = 14, WALK_SPEED = 6, TURN_SPEED = 2.2;
+const COIN_COUNT = 40, COIN_RADIUS = 3.4;
+const WORLD_RANGE = 600;          // trees, props and coins are recycled to stay within this distance
+const TRUNK_LAUNCH_SPEED = 4470;  // 10,000 mph in m/s
+const MPH = 2.237;
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randVec = s => new THREE.Vector3(rand(-s, s), rand(-s, s), rand(-s, s));
+
+// ---------- Renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio); // full native resolution, up to 4K screens
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// filmic tone mapping: soft highlight roll-off instead of flat, clipped colours
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.prepend(renderer.domElement);
+
+const SKY = 0xe9cfa4; // warm golden-hour haze
+const scene = new THREE.Scene();
+scene.background = null; // the sky dome below draws the sky
+scene.fog = new THREE.Fog(SKY, 1800, 5500);
+const fogColor = scene.fog.color;
+// Real sky photos (Poly Haven HDRIs), one per biome. A sky dome blends them as you cross biomes,
+// and the one you're mostly in lights and reflects off every model.
+const SKY_FILES = ['sky.hdr', 'skies/qwantani_late_afternoon_puresky.hdr', 'skies/snow_field_puresky.hdr', 'skies/wasteland_clouds_puresky.hdr'];
+const skyTex = [null, null, null, null];
+const _blankSky = new THREE.DataTexture(new Uint8Array([200, 190, 170, 255]), 1, 1); _blankSky.needsUpdate = true;
+const skyUniforms = {
+  tSky0: { value: _blankSky }, tSky1: { value: _blankSky }, tSky2: { value: _blankSky }, tSky3: { value: _blankSky },
+  uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uK: { value: new THREE.Vector4(1, 0.8, 0.75, 0.9) },
+  uFog: { value: fogColor }, uInt: { value: 1 }, uHaze: { value: 0.75 },
+};
+SKY_FILES.forEach((f, i) => new RGBELoader().load('./assets/' + f, hdr => {
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  skyTex[i] = hdr;
+  skyUniforms['tSky' + i].value = hdr;
+  if (i === 0 && !scene.environment) scene.environment = hdr;
+}));
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({
+  uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vDir;
+    void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
+  fragmentShader: `uniform sampler2D tSky0, tSky1, tSky2, tSky3; uniform vec4 uW, uK; uniform vec3 uFog; uniform float uInt, uHaze;
+    varying vec3 vDir;
+    void main() {
+      vec3 d = normalize(vDir);
+      float c = cos(1.2), s = sin(1.2);
+      d.xz = mat2(c, -s, s, c) * d.xz;
+      vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5);
+      vec3 col = vec3(0.0);
+      if (uW.x > 0.002) col += uW.x * uK.x * texture2D(tSky0, uv).rgb;
+      if (uW.y > 0.002) col += uW.y * uK.y * texture2D(tSky1, uv).rgb;
+      if (uW.z > 0.002) col += uW.z * uK.z * texture2D(tSky2, uv).rgb;
+      if (uW.w > 0.002) col += uW.w * uK.w * texture2D(tSky3, uv).rgb;
+      col *= uInt;
+      // the sky melts into the haze at the horizon, so the ground and the sky meet without a seam
+      float h = 1.0 - smoothstep(-0.03, 0.22, d.y);
+      col = mix(col, uFog, h * uHaze);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+}));
+skyDome.scale.setScalar(9000);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -10;
+scene.add(skyDome);
+scene.environmentIntensity = 0.45;
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 12000);
+
+// cool sky fill from above, warm bounce light from the ground
+const hemi = new THREE.HemisphereLight(0x9fc2ff, 0x8a6a3a, 1.0);
+scene.add(hemi);
+// low, warm late-afternoon sun: long soft shadows and golden highlights
+// golden-hour sun, low in the sky, straight ahead of the starting camera so its rays fall toward you
+const sun = new THREE.DirectionalLight(0xffc27a, 4.2);
+const SUN_OFFSET = new THREE.Vector3(-35, 17, -70);
+const SUN_DIR = SUN_OFFSET.clone().normalize();
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 260 });
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.04;
+sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+// a cool rim light from behind so silhouettes glow against the sky
+const rim = new THREE.DirectionalLight(0x8fb4ff, 0.6);
+scene.add(rim, rim.target);
+
+// a glowing sun disc far away in the sun's direction: it's what the god rays stream out of
+const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(22, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 10, 6), fog: false, toneMapped: false }));
+const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d').createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,230,180,1)'); g.addColorStop(0.2, 'rgba(255,190,110,.55)'); g.addColorStop(1, 'rgba(255,150,60,0)');
+    const ctx = c.getContext('2d'); ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })(), color: new THREE.Color(1.3, 0.95, 0.6), fog: false, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+}));
+sunHalo.scale.setScalar(360);
+scene.add(sunDisc, sunHalo);
+
+// Post-processing, shader-pack style:
+// ambient occlusion -> god rays -> bloom -> filmic tone map -> colour grade + vignette
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const godRays = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, sunPos: { value: new THREE.Vector2(0.5, 0.7) }, strength: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 sunPos; uniform float strength; varying vec2 vUv;
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      vec2 step = (vUv - sunPos) / 96.0;
+      float jitter = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 uv = vUv - step * jitter; float decay = 1.0; vec3 rays = vec3(0.0);
+      for (int i = 0; i < 96; i++) {
+        uv -= step;
+        vec3 c = texture2D(tDiffuse, clamp(uv, 0.0, 1.0)).rgb;
+        rays += max(c - 2.5, 0.0) * decay; // only the blazing sun disc and halo cast rays
+        decay *= 0.975;
+      }
+      gl_FragColor = vec4(base.rgb + rays * vec3(1.0, 0.75, 0.45) * strength * 0.006, base.a);
+    }`,
+});
+composer.addPass(godRays);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.7, 0.8);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(vec3(l), c, 1.28);                                  // richer colour
+      c = (c - 0.5) * 1.1 + 0.5;                                  // more contrast
+      c *= mix(vec3(0.92, 0.97, 1.1), vec3(1.08, 1.0, 0.86), smoothstep(0.1, 0.8, l)); // teal shadows, warm highlights
+      vec2 d = vUv - 0.5;
+      c *= 1.0 - dot(d, d) * 1.1;                                 // vignette
+      c += (fract(sin(dot(vUv * 1000.0 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; // dither
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+});
+composer.addPass(grade);
+const _sunScreen = new THREE.Vector3();
+function updateSky() {
+  skyDome.position.copy(camera.position);
+  const sunK = THREE.MathUtils.clamp(sun.intensity / 4.2, 0.05, 1.2);
+  sunDisc.material.color.setRGB(14 * sunK, 10 * sunK, 6 * sunK); sunHalo.material.opacity = sunK * sunK;
+  sunDisc.position.copy(camera.position).addScaledVector(SUN_DIR, 800);
+  sunHalo.position.copy(sunDisc.position);
+  _sunScreen.copy(sunDisc.position).project(camera);
+  godRays.uniforms.sunPos.value.set(_sunScreen.x * 0.5 + 0.5, _sunScreen.y * 0.5 + 0.5);
+  // rays fade out as the sun leaves the screen or goes behind the camera
+  const off = Math.max(Math.abs(_sunScreen.x), Math.abs(_sunScreen.y));
+  godRays.uniforms.strength.value = _sunScreen.z < 1 ? THREE.MathUtils.clamp(1.25 - off, 0, 1) * sunK * sunK : 0;
+  grade.uniforms.time.value = performance.now() % 1000;
+}
+
+// ---------- Downloaded models ----------
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(new DRACOLoader().setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/'));
+const templates = {};
+const modelInfo = {}; // per file: its animation clips and its height once scaled
+// Loads a model once, scaled so its longest side (or its height) equals `size`,
+// centred on the origin (or standing on it).
+function loadTemplate(file, size, { fitHeight = false, onGround = false, rotY = 0 } = {}) {
+  return templates[file] ??= new Promise(resolve => gltfLoader.load(`./assets/models/${file}`, gltf => {
+    const inner = gltf.scene;
+    inner.rotation.y = rotY;
+    inner.updateMatrixWorld(true);
+    inner.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.frustumCulled = false; } });
+    const bounds = new THREE.Box3().setFromObject(inner);
+    const dim = bounds.getSize(new THREE.Vector3()), mid = bounds.getCenter(new THREE.Vector3());
+    inner.position.sub(new THREE.Vector3(mid.x, onGround ? bounds.min.y : mid.y, mid.z));
+    inner.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const holder = new THREE.Group();
+    holder.add(inner);
+    const scale = size / (fitHeight ? dim.y : Math.max(dim.x, dim.y, dim.z));
+    holder.scale.setScalar(scale);
+    modelInfo[file] = { clips: gltf.animations, height: dim.y * scale };
+    resolve(holder);
+  }, undefined, () => resolve(null)));
+}
+async function addModel(parent, file, size, options) {
+  const template = await loadTemplate(file, size, options);
+  if (!template) return null;
+  const copy = cloneModel(template);
+  parent.add(copy);
+  return copy;
+}
+
+// ---------- World (endless: the ground follows you and everything else is recycled around you) ----------
+const GROUND_RADIUS = 6000, GROUND_REPEAT = 520;
+// The world is a grid of big square biomes; the one you start in is always the farm
+const BIOME_SIZE = 700;
+const BIOMES = [
+  // sky = haze colour; sun/sunI = sunlight; hemi = sky fill; env = reflections; fog = how far you can see
+  { name: 'Farm', ground: 'grass_real.jpg', tint: 0xffffff, sky: 0xe9cfa4, trees: ['lod:island_tree_01', 'lod:island_tree_02'],
+    sun: 0xffc27a, sunI: 4.2, hemi: 1.0, env: 0.55, fogNear: 40, fogFar: 950, skyI: 1.0 },
+  { name: 'Desert', ground: 'sand_ground.jpg', tint: 0xffe0a0, sky: 0xf0c48c, trees: ['lod:quiver_tree_01', 'lod:quiver_tree_02', 'lod:dead_quiver_trunk'],
+    sun: 0xffd09a, sunI: 5.0, hemi: 1.05, env: 0.6, fogNear: 60, fogFar: 1300, skyI: 0.85 },
+  { name: 'Snow', ground: 'snow_ground.jpg', tint: 0xfff4ea, sky: 0xd5dce6, trees: ['lod:fir_sapling', 'lod:pine_sapling_small'],
+    sun: 0xe4ecff, sunI: 2.4, hemi: 1.25, env: 0.75, fogNear: 15, fogFar: 560, skyI: 0.8 },
+  { name: 'Spooky swamp', ground: 'mud_ground.jpg', tint: 0x7f8a68, sky: 0x4b5646, trees: ['lod:dead_quiver_trunk'],
+    sun: 0xc8b48a, sunI: 1.3, hemi: 0.55, env: 0.3, fogNear: 6, fogFar: 230, skyI: 0.55 },
+];
+// water: farm ponds, no water in the desert, frozen ponds in the snow, a flooded swamp
+const WATER_LEVELS = [-3.0, -99, -3.1, -1.1];
+for (const b of BIOMES) {
+  b.map = new THREE.TextureLoader().load('./assets/' + b.ground);
+  b.map.colorSpace = THREE.SRGBColorSpace;
+  b.map.wrapS = b.map.wrapT = THREE.RepeatWrapping;
+  b.map.repeat.set(GROUND_REPEAT, GROUND_REPEAT);
+  b.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  b.skyColor = new THREE.Color(b.sky);
+  b.sunColor = new THREE.Color(b.sun);
+}
+function biomeAt(x, z) {
+  const cx = Math.floor(x / BIOME_SIZE + 0.5), cz = Math.floor(z / BIOME_SIZE + 0.5);
+  if (cx === 0 && cz === 0) return 0;
+  return Math.abs(cx * 3 + cz * 5 + cx * cz) % BIOMES.length;
+}
+// Biomes blend into each other over ~154 m instead of switching at a hard line.
+const BIOME_BLEND = 0.11;
+function cellBiome(cx, cz) { return cx === 0 && cz === 0 ? 0 : Math.abs(cx * 3 + cz * 5 + cx * cz) % BIOMES.length; }
+const _bw = [0, 0, 0, 0];
+function biomeWeights(x, z, out = _bw) {
+  out.fill(0);
+  const qx = x / BIOME_SIZE, qz = z / BIOME_SIZE, cx = Math.floor(qx), cz = Math.floor(qz);
+  const sx = THREE.MathUtils.smoothstep(qx - cx, 0.5 - BIOME_BLEND, 0.5 + BIOME_BLEND);
+  const sz = THREE.MathUtils.smoothstep(qz - cz, 0.5 - BIOME_BLEND, 0.5 + BIOME_BLEND);
+  out[cellBiome(cx, cz)] += (1 - sx) * (1 - sz);
+  out[cellBiome(cx + 1, cz)] += sx * (1 - sz);
+  out[cellBiome(cx, cz + 1)] += (1 - sx) * sz;
+  out[cellBiome(cx + 1, cz + 1)] += sx * sz;
+  return out;
+}
+// picks a biome at random in proportion to how much of it there is here (so trees mix at the borders)
+function pickBiome(x, z) {
+  const w = biomeWeights(x, z);
+  let r = Math.random();
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; }
+  return biomeAt(x, z);
+}
+// Rolling hills. The same formula runs in JS (physics) and in the shaders (terrain and grass).
+function heightAt(x, z) {
+  return 3.2 * Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.009 - 0.7) + 1.8 * Math.sin((x + z) * 0.021 + 2.1)
+       + 0.9 * Math.sin(x * 0.043 - z * 0.031) + 0.35 * Math.sin(x * 0.097 + z * 0.083 + 4.0);
+}
+const TERRAIN_GLSL = `
+float terrainH(vec2 p) {
+  return 3.2 * sin(p.x * 0.011 + 1.3) * cos(p.y * 0.009 - 0.7) + 1.8 * sin((p.x + p.y) * 0.021 + 2.1)
+       + 0.9 * sin(p.x * 0.043 - p.y * 0.031) + 0.35 * sin(p.x * 0.097 + p.y * 0.083 + 4.0);
+}
+int biomeAtG(vec2 p) {
+  int cx = int(floor(p.x / 700.0 + 0.5)), cz = int(floor(p.y / 700.0 + 0.5));
+  if (cx == 0 && cz == 0) return 0;
+  int h = cx * 3 + cz * 5 + cx * cz;
+  if (h < 0) h = -h;
+  return h - (h / 4) * 4;
+}
+int cellBiome(int cx, int cz) {
+  if (cx == 0 && cz == 0) return 0;
+  int h = cx * 3 + cz * 5 + cx * cz;
+  if (h < 0) h = -h;
+  return h - (h / 4) * 4;
+}
+vec4 biomeOne(int b) { return vec4(equal(ivec4(b), ivec4(0, 1, 2, 3))); }
+vec4 biomeW(vec2 p) {
+  vec2 q = p / 700.0, c = floor(q);
+  vec2 sm = smoothstep(vec2(0.5 - 0.11), vec2(0.5 + 0.11), q - c);
+  int ix = int(c.x), iz = int(c.y);
+  return biomeOne(cellBiome(ix, iz)) * (1.0 - sm.x) * (1.0 - sm.y) + biomeOne(cellBiome(ix + 1, iz)) * sm.x * (1.0 - sm.y)
+       + biomeOne(cellBiome(ix, iz + 1)) * (1.0 - sm.x) * sm.y + biomeOne(cellBiome(ix + 1, iz + 1)) * sm.x * sm.y;
+}
+float waterLvl(vec4 bw) { return dot(bw, vec4(${WATER_LEVELS.map(v => v.toFixed(2)).join(', ')})); }
+float tHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float tNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tHash(i), tHash(i + vec2(1, 0)), u.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), u.x), u.y);
+}`;
+// Ground shader: hills pushed up in the vertex shader, texture sampled in world space at three scales
+// and blended with noise so it never looks tiled, darker on slopes, plus a bump from the texture itself.
+function terrainMaterial(displace) {
+  const m = new THREE.MeshStandardMaterial({ map: BIOMES[0].map, color: 0xffffff, roughness: 0.95, metalness: 0 });
+  if (displace) m.defines = { DISPLACE: '' };
+  m.onBeforeCompile = sh => {
+    BIOMES.forEach((b, i) => { sh.uniforms['gMap' + i] = { value: b.map }; sh.uniforms['gTint' + i] = { value: new THREE.Color(b.tint) }; });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying float vSlope;' + TERRAIN_GLSL)
+      .replace('#include <beginnormal_vertex>', `
+        vec3 wp0 = (modelMatrix * vec4(position, 1.0)).xyz;
+        #ifdef DISPLACE
+          float e = 2.0;
+          vec3 objectNormal = normalize(vec3(terrainH(wp0.xz - vec2(e, 0.0)) - terrainH(wp0.xz + vec2(e, 0.0)), 2.0 * e,
+                                             terrainH(wp0.xz - vec2(0.0, e)) - terrainH(wp0.xz + vec2(0.0, e))));
+        #else
+          vec3 objectNormal = vec3(0.0, 1.0, 0.0);
+        #endif
+        vSlope = 1.0 - objectNormal.y;`)
+      .replace('#include <begin_vertex>', `
+        vec3 transformed = vec3(position);
+        #ifdef DISPLACE
+          transformed.y += terrainH(wp0.xz);
+        #endif
+        vWorld = wp0;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying float vSlope;' + TERRAIN_GLSL + `
+        uniform sampler2D gMap0, gMap1, gMap2, gMap3; uniform vec3 gTint0, gTint1, gTint2, gTint3;
+        vec3 groundSample(sampler2D m, vec2 uv, float tn, inout float lum, float w) {
+          vec4 a = texture2D(m, uv), b = texture2D(m, uv * 0.21 + vec2(0.37, 0.61)), c = texture2D(m, uv * 0.043 + vec2(0.13, 0.77));
+          lum += w * dot(a.rgb, vec3(0.3, 0.59, 0.11));
+          return mix(mix(a.rgb, b.rgb, tn), c.rgb, 0.25);
+        }`)
+      .replace('#include <map_fragment>', `
+        vec2 wuv = vWorld.xz * ${(GROUND_REPEAT / (GROUND_RADIUS * 2)).toFixed(5)};
+        float tn = smoothstep(0.3, 0.7, tNoise(vWorld.xz * 0.012) * 0.6 + tNoise(vWorld.xz * 0.05) * 0.4);
+        vec4 bw = biomeW(vWorld.xz);
+        // ragged, noisy edge between biomes instead of a straight soft line
+        bw = max(bw + (tNoise(vWorld.xz * 0.03) - 0.5) * 0.5 * bw * (1.0 - bw) * 4.0, 0.0);
+        bw /= max(dot(bw, vec4(1.0)), 1e-4);
+        vec3 gcol = vec3(0.0); float gLum = 0.0;
+        if (bw.x > 0.002) { gcol += bw.x * groundSample(gMap0, wuv, tn, gLum, bw.x) * gTint0; }
+        if (bw.y > 0.002) { gcol += bw.y * groundSample(gMap1, wuv, tn, gLum, bw.y) * gTint1; }
+        if (bw.z > 0.002) { gcol += bw.z * groundSample(gMap2, wuv, tn, gLum, bw.z) * gTint2; }
+        if (bw.w > 0.002) { gcol += bw.w * groundSample(gMap3, wuv, tn, gLum, bw.w) * gTint3; }
+        gcol = mix(gcol, vec3(0.2, 0.32, 0.08) * (0.7 + 0.6 * tNoise(vWorld.xz * 0.025)), bw.x * 0.35);
+        gcol *= 0.8 + 0.4 * tNoise(vWorld.xz * 0.004 + 3.1);
+        gcol *= mix(1.0, 0.7, smoothstep(0.04, 0.2, vSlope));
+        diffuseColor.rgb *= gcol;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          float bumpK = 0.7 * (1.0 - smoothstep(25.0, 110.0, length(vViewPosition)));
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          vec3 grad = sign(det) * (dFdx(gLum) * bumpK * r1 + dFdy(gLum) * bumpK * r2);
+          normal = normalize(abs(det) * normal - grad);
+        }`);
+  };
+  return m;
+}
+const TERRAIN_SIZE = 2400, TERRAIN_STEP = 8;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SIZE / TERRAIN_STEP, TERRAIN_SIZE / TERRAIN_STEP).rotateX(-Math.PI / 2), terrainMaterial(true));
+ground.receiveShadow = true;
+ground.frustumCulled = false;
+// flat disc under the hills that fills the horizon when you fly high
+const farGround = new THREE.Mesh(new THREE.CircleGeometry(GROUND_RADIUS, 64).rotateX(-Math.PI / 2), terrainMaterial(false));
+farGround.position.y = -7;
+scene.add(ground, farGround);
+
+// ---------- Grass everywhere ----------
+// Two rings of GPU-instanced grass that wrap around the player: dense, detailed blades up close and
+// fewer, broader tufts further out, then the ground itself is tinted to match. Blades are lit like
+// everything else (sun, sky, shadows, fog), glow when the sun is behind them, sway in travelling
+// gusts and part around the elephant. A quality governor thins the grass if the frame rate drops.
+function bladeTuft(blades, segs, width, spread) {
+  const pos = [], nrm = [], idx = [];
+  for (let b = 0; b < blades; b++) {
+    const a = Math.random() * TAU, h = 0.55 + Math.random() * 0.45, ox = (Math.random() - 0.5) * spread, oz = (Math.random() - 0.5) * spread;
+    const lean = 0.15 + Math.random() * 0.45, cs = Math.cos(a), sn = Math.sin(a), base = pos.length / 3;
+    for (let k = 0; k <= segs; k++) {
+      const t = k / segs, w = width * (1 - Math.pow(t, 2.2)) + 0.004;
+      const bend = lean * t * t; // blades arc over toward their tip
+      for (const side of [-1, 1]) {
+        pos.push(ox + cs * w * side + sn * bend, t * h, oz - sn * w * side + cs * bend);
+        // rounded blade: normals fan out across the width, tilted up so it reads as a soft curve
+        nrm.push(sn * 0.6 + cs * side * 0.45, 0.65, cs * 0.6 - sn * side * 0.45);
+      }
+    }
+    for (let k = 0; k < segs; k++) { const i = base + k * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
+  }
+  return { pos, nrm, idx };
+}
+function grassField(count, radius, inner, blades, segs, width, spread, far) {
+  const t = bladeTuft(blades, segs, width, spread);
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(t.nrm, 3));
+  g.setIndex(t.idx);
+  const off = new Float32Array(count * 2), rnd = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    // offsets in a square; the shader keeps the ring between inner and radius
+    off[i * 2] = Math.random() * radius * 2; off[i * 2 + 1] = Math.random() * radius * 2;
+    rnd[i * 2] = Math.random(); rnd[i * 2 + 1] = Math.random();
+  }
+  g.setAttribute('offset', new THREE.InstancedBufferAttribute(off, 2));
+  g.setAttribute('rnd', new THREE.InstancedBufferAttribute(rnd, 2));
+  g.instanceCount = count;
+  g.userData.full = count;
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, grassUniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec2 offset; attribute vec2 rnd;
+        uniform vec3 uPlayer, uPush, uSunDir, uCamFwd; uniform float uTime;
+        varying float vGT, vBack, vGBase, vGDry; varying vec3 vGCol, vGTip;
+        ${TERRAIN_GLSL}`)
+      .replace('#include <beginnormal_vertex>', `
+        float R = ${radius.toFixed(1)}, RI = ${inner.toFixed(1)};
+        vec2 rel = mod(offset - uPlayer.xz + R, 2.0 * R) - R;
+        vec2 w = uPlayer.xz + rel;
+        float dist = length(rel);
+        vec4 bw = biomeW(w);
+        // density per biome: lush farm, thick swamp reeds, dry desert tufts, frosty stalks poking out of the snow
+        vec4 bd = vec4(1.0, 0.1, 0.07, 0.85);
+        float dens = dot(bw, bd) * (0.65 + 0.7 * tNoise(w * 0.07));
+        // no grass at the bottom of ponds (swamp reeds still poke out of the shallows)
+        dens *= step(waterLvl(bw) - 0.5 * bw.w - 0.25, terrainH(w));
+        float hgt = dot(bw, vec4(1.0, 0.75, 0.6, 1.35)) * (0.7 + 0.6 * tNoise(w * 0.05 + 7.0));
+        float fade = (1.0 - smoothstep(R * 0.45, R, dist)) * smoothstep(RI * 0.6, RI, dist);
+        float s = step(rnd.x, dens) * fade * (0.55 + 0.9 * rnd.y) * hgt * ${far ? '(1.3 + dist / 70.0)' : '1.0'};
+        float ang = rnd.x * 61.0 + rnd.y * 13.0;
+        mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+        vec3 objectNormal = normal;
+        objectNormal.xz = rot * objectNormal.xz;`)
+      .replace('#include <begin_vertex>', `
+        float t = position.y;
+        vec3 p = position * s;
+        p.xz = rot * p.xz;
+        // travelling gusts plus a fast flutter
+        float gust = tNoise(w * 0.035 - vec2(uTime * 0.45, uTime * 0.2));
+        float flutter = sin(uTime * 4.0 + rnd.y * 30.0 + w.x * 0.6) * 0.08;
+        vec2 bend = vec2(0.85, 0.45) * (gust * 0.9 - 0.2 + flutter);
+        vec2 away = w - uPush.xz; float pd = length(away);
+        if (pd < 5.0 && uPush.y < 5.0) bend += away / max(pd, 0.01) * (5.0 - pd) / 5.0 * 2.2;
+        p.xz += bend * t * t * s;
+        p.y -= length(bend) * t * t * s * 0.35;
+        vec3 transformed = vec3(w.x + p.x, terrainH(w) + p.y - 0.04, w.y + p.z);
+        // blades behind the camera are folded away so the rasteriser skips them
+        vec3 toB = transformed - cameraPosition;
+        // decided per tuft (from its root) so every vertex of a hidden tuft collapses to the same point
+        if (dot(vec3(w.x, terrainH(w), w.y) - cameraPosition, uCamFwd) < -6.0) transformed = vec3(w.x, -10000.0, w.y);
+        vGT = t;
+        vBack = pow(max(0.0, dot(normalize(toB), uSunDir)), 3.0);
+        float meadow = tNoise(w * 0.025), dry = tNoise(w * 0.011 + 4.0);
+        vec3 farm = mix(mix(vec3(0.07, 0.2, 0.03), vec3(0.22, 0.38, 0.06), rnd.y), vec3(0.42, 0.42, 0.13), meadow * 0.45 + dry * 0.25);
+        vec3 swamp = mix(vec3(0.08, 0.12, 0.04), vec3(0.22, 0.24, 0.08), rnd.y);
+        vec3 desert = mix(vec3(0.45, 0.36, 0.18), vec3(0.72, 0.6, 0.32), rnd.y);
+        vec3 snow = mix(vec3(0.5, 0.45, 0.35), vec3(0.8, 0.78, 0.72), rnd.y);
+        vec4 bwd = bw * bd;
+        vGCol = (farm * bwd.x + desert * bwd.y + snow * bwd.z + swamp * bwd.w) / max(dot(bwd, vec4(1.0)), 1e-3);
+        vGTip = vGCol * 1.45 + vec3(0.04, 0.04, 0.0);
+        vGBase = dot(bw, vec4(0.35, 0.8, 0.85, 0.45)); // dry desert/snow stalks aren't dark at the root
+        vGDry = bw.y + bw.z;
+        if (bw.z > 0.5) vGTip = vec3(0.92, 0.94, 0.98); // frost on the tips
+        float fl = fract(rnd.x * 91.7 + rnd.y * 17.3);
+        if (bw.x > 0.6 && fl > 0.94) vGTip = fl > 0.985 ? vec3(0.95, 0.95, 1.0) : fl > 0.96 ? vec3(1.0, 0.8, 0.08) : vec3(0.6, 0.3, 0.9);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vGT, vBack, vGBase, vGDry; varying vec3 vGCol, vGTip; uniform vec3 uSunCol;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
+      .replace('#include <color_fragment>', `
+        vec3 gcol = mix(vGCol * mix(vGBase, 1.0, vGT / 0.85), vGTip, smoothstep(0.72, 0.97, vGT));
+        diffuseColor.rgb *= gcol;`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        reflectedLight.indirectDiffuse *= mix(0.55, 1.0, vGT); // self-shadowing at the base of the tuft
+        reflectedLight.directDiffuse *= mix(0.7, 1.0, vGT);
+        totalEmissiveRadiance += gcol * uSunCol * vBack * vGT * 0.35; // sunlight shining through the blades
+        totalEmissiveRadiance += gcol * vGDry * 0.55; // bleached dry stalks catch light from every side`);
+  };
+  const mesh = new THREE.Mesh(g, m);
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+const grassUniforms = {
+  uPlayer: { value: new THREE.Vector3() }, uPush: { value: new THREE.Vector3() }, uTime: { value: 0 },
+  uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() }, uCamFwd: { value: new THREE.Vector3() },
+};
+const grassNear = grassField(18000, 42, 0, 6, 4, 0.032, 0.5, false);
+const grassFar = grassField(15000, 150, 32, 4, 2, 0.05, 0.8, true);
+const grassMat = { uniforms: grassUniforms }; // kept for the per-frame updates below
+
+// ---------- Water ----------
+// One big sheet that follows you. Its height changes per biome, so the low ground floods into farm ponds,
+// a drowned swamp and frozen ponds in the snow. Two scrolling ripple maps, sky reflections from the HDRI.
+const waterNormals = new THREE.TextureLoader().load('./assets/waternormals.jpg');
+waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
+const waterUniforms = { uTime: { value: 0 }, tRipple: { value: waterNormals } };
+const waterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.88, envMapIntensity: 1.4 });
+waterMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, waterUniforms);
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWWorld; varying vec4 vWBw;' + TERRAIN_GLSL)
+    .replace('#include <begin_vertex>', `
+      vec3 transformed = vec3(position);
+      vec3 wpw = (modelMatrix * vec4(position, 1.0)).xyz;
+      vWBw = biomeW(wpw.xz);
+      transformed.y += waterLvl(vWBw);
+      vWWorld = wpw;`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWWorld; varying vec4 vWBw; uniform float uTime; uniform sampler2D tRipple;' + TERRAIN_GLSL)
+    .replace('#include <color_fragment>', `
+      // water depth from the hills formula: shallow edges are clear and pale, deep water is dark
+      float depth = waterLvl(vWBw) - terrainH(vWWorld.xz);
+      if (depth < -0.05) discard;
+      float ice = vWBw.z;
+      vec3 deepC = mix(vec3(0.03, 0.09, 0.11), vec3(0.04, 0.06, 0.025), vWBw.w);
+      vec3 shallowC = mix(vec3(0.18, 0.3, 0.26), vec3(0.16, 0.17, 0.07), vWBw.w);
+      vec3 wcol = mix(shallowC, deepC, smoothstep(0.0, 1.6, depth));
+      wcol = mix(wcol, vec3(0.62, 0.74, 0.86), ice);
+      diffuseColor.rgb = wcol;
+      diffuseColor.a = mix(smoothstep(-0.05, 0.6, depth) * 0.92, 0.97, ice);`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec2 p = vWWorld.xz;
+        float still = 1.0 - vWBw.z; // ice doesn't ripple
+        vec3 n1 = texture2D(tRipple, p * 0.045 + vec2(uTime * 0.012, uTime * 0.007)).xyz * 2.0 - 1.0;
+        vec3 n2 = texture2D(tRipple, p * 0.11 - vec2(uTime * 0.017, -uTime * 0.011)).xyz * 2.0 - 1.0;
+        vec3 n = normalize(vec3((n1.xy + n2.xy) * 0.35 * still, 1.0));
+        normal = normalize((viewMatrix * vec4(n.x, n.z, n.y, 0.0)).xyz);
+      }`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(0.07, 0.22, vWBw.z) + vWBw.w * 0.28;`)
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(mix(1.8, 0.5, vWBw.w))); // sun glint sparkles, but never a blinding sheet`);
+};
+const WATER_SIZE = 2400;
+const water = new THREE.Mesh(new THREE.PlaneGeometry(WATER_SIZE, WATER_SIZE, 300, 300).rotateX(-Math.PI / 2), waterMat);
+water.frustumCulled = false;
+water.receiveShadow = true;
+water.renderOrder = 1;
+scene.add(water);
+function waterLevelAt(x, z) {
+  const w = biomeWeights(x, z);
+  let lvl = 0; for (let i = 0; i < 4; i++) lvl += w[i] * WATER_LEVELS[i];
+  return lvl;
+}
+
+// ---------- Mountains on the horizon ----------
+// A ring of ridged peaks far away that travels with you, so the endless plains always have a skyline:
+// green foothills and snowy peaks round the farm, red mesas in the desert, white giants in the snow,
+// low black hills lost in the swamp fog. Hazed into the sky colour with distance.
+const mountainUniforms = { uCenter: { value: new THREE.Vector2() }, uFog: { value: fogColor }, uHazeK: { value: 1 } };
+const MOUNT_IN = 1500, MOUNT_OUT = 6500;
+const mountainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, fog: false });
+mountainMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, mountainUniforms);
+  const MOUNT_GLSL = TERRAIN_GLSL + `
+    uniform vec2 uCenter;
+    float ridged(vec2 p) {
+      float a = 0.5, f = 0.0;
+      for (int i = 0; i < 5; i++) { float n = 1.0 - abs(tNoise(p) * 2.0 - 1.0); f += n * n * a; p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; }
+      return f;
+    }
+    float mountH(vec2 w, out vec4 bw) {
+      bw = biomeW(w);
+      float d = length(w - uCenter);
+      float ramp = smoothstep(${MOUNT_IN.toFixed(1)}, ${(MOUNT_IN + 1400).toFixed(1)}, d);
+      float r = ridged(w * 0.0009);
+      float base = tNoise(w * 0.0003) * 0.6 + 0.4;
+      float peaks = r * base * 900.0;
+      float mesa = smoothstep(0.42, 0.5, r * base) * 260.0 + tNoise(w * 0.004) * 15.0; // flat-topped desert buttes
+      float h = dot(bw, vec4(peaks, mesa, peaks * 1.5, peaks * 0.35));
+      return h * ramp - 7.0;
+    }`;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vMWorld; varying vec4 vMBw; varying float vMSlope;' + MOUNT_GLSL)
+    .replace('#include <beginnormal_vertex>', `
+      vec3 mw = (modelMatrix * vec4(position, 1.0)).xyz;
+      vec4 bwTmp; float e = 25.0;
+      float hC = mountH(mw.xz, vMBw);
+      float hX = mountH(mw.xz + vec2(e, 0.0), bwTmp), hZ = mountH(mw.xz + vec2(0.0, e), bwTmp);
+      vec3 objectNormal = normalize(vec3(hC - hX, e, hC - hZ));
+      vMSlope = 1.0 - objectNormal.y;`)
+    .replace('#include <begin_vertex>', `
+      vec3 transformed = vec3(position);
+      transformed.y = hC;
+      vMWorld = vec3(mw.x, hC, mw.z);`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vMWorld; varying vec4 vMBw; varying float vMSlope; uniform vec3 uFog; uniform float uHazeK;' + TERRAIN_GLSL)
+    .replace('#include <color_fragment>', `
+      float n = tNoise(vMWorld.xz * 0.02) * 0.5 + tNoise(vMWorld.xz * 0.004) * 0.5;
+      vec3 rock = mix(vec3(0.24, 0.23, 0.22), vec3(0.4, 0.37, 0.33), n);
+      vec3 low = vec3(0.16, 0.24, 0.07) * (0.8 + 0.4 * n);
+      vec3 farm = mix(low, rock, smoothstep(0.25, 0.55, vMSlope) * 0.6 + smoothstep(120.0, 380.0, vMWorld.y) * 0.8);
+      float snowLine = 430.0 + n * 140.0;
+      farm = mix(farm, vec3(0.92, 0.94, 0.98), smoothstep(snowLine, snowLine + 60.0, vMWorld.y) * (1.0 - smoothstep(0.55, 0.8, vMSlope)));
+      vec3 desert = mix(vec3(0.62, 0.36, 0.2), vec3(0.78, 0.5, 0.3), n);
+      desert *= 0.8 + 0.25 * sin(vMWorld.y * 0.09 + n * 2.0); // banded sandstone
+      vec3 snow = mix(vec3(0.88, 0.9, 0.95), rock * 0.9, smoothstep(0.5, 0.8, vMSlope) * 0.7);
+      vec3 swamp = mix(vec3(0.07, 0.09, 0.05), vec3(0.14, 0.15, 0.1), n);
+      diffuseColor.rgb *= farm * vMBw.x + desert * vMBw.y + snow * vMBw.z + swamp * vMBw.w;`)
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      // aerial perspective: distant ridges fade into the haze, the base melts into the ground fog
+      float dist = length(vMWorld.xz - cameraPosition.xz);
+      float haze = clamp(0.12 + 0.62 * smoothstep(1500.0, 6500.0, dist), 0.0, 1.0);
+      haze = max(haze, 1.0 - smoothstep(-5.0, 90.0, vMWorld.y));
+      haze = clamp(haze * uHazeK, 0.0, 0.98);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, uFog, haze);`);
+};
+const mountains = new THREE.Mesh(new THREE.RingGeometry(MOUNT_IN, MOUNT_OUT, 360, 60).rotateX(-Math.PI / 2), mountainMat);
+mountains.frustumCulled = false;
+scene.add(mountains);
+
+// ---------- Weather ----------
+// Particle layers that wrap around the camera and only show in their own biome (so they fade at the borders):
+// falling snow, wind-blown desert dust, glowing swamp fireflies, drifting swamp mist and farm pollen.
+const weatherUniforms = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uViewH: { value: innerHeight } };
+function softDot(size, inner) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d'), g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(inner, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+const dotTex = softDot(64, 0.25), mistTex = (() => {
+  // ragged cloud puff for the mist
+  const c = document.createElement('canvas'); c.width = c.height = 128; const ctx = c.getContext('2d');
+  for (let i = 0; i < 26; i++) {
+    const x = 64 + rand(-26, 26), y = 64 + rand(-26, 26), r = rand(16, 38);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  }
+  return new THREE.CanvasTexture(c);
+})();
+// kind: 0 snow, 1 dust, 2 fireflies, 3 mist, 4 pollen
+function weatherLayer(kind, count, radius, size, color, mask, opacity, additive, tex = dotTex) {
+  const g = new THREE.BufferGeometry();
+  const seed = new Float32Array(count * 4);
+  for (let i = 0; i < count * 4; i++) seed[i] = Math.random();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...weatherUniforms, uColor: { value: new THREE.Color(...color) }, uMask: { value: new THREE.Vector4(...mask) }, uOpacity: { value: opacity }, tDot: { value: tex } },
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: `${TERRAIN_GLSL}
+      attribute vec4 aSeed; uniform float uTime, uViewH; uniform vec3 uCam; uniform vec4 uMask;
+      varying float vA; varying float vRot;
+      void main() {
+        float R = ${radius.toFixed(1)}, t = uTime;
+        vec3 p = (aSeed.xyz * 2.0 - 1.0) * R;
+        float blink = 1.0;
+        #if KIND == 0
+          p += vec3(sin(t * 0.6 + aSeed.w * 40.0) * 1.2 + t * 1.5, -t * (1.6 + aSeed.w * 1.4), cos(t * 0.5 + aSeed.w * 30.0) * 1.2);
+        #elif KIND == 1
+          p += vec3(t * (10.0 + aSeed.w * 8.0), 0.0, t * 4.0);
+        #elif KIND == 2
+          p += vec3(sin(t * 0.4 + aSeed.w * 50.0) * 3.0, 0.0, cos(t * 0.33 + aSeed.y * 50.0) * 3.0);
+          blink = smoothstep(0.2, 1.0, sin(t * (1.5 + aSeed.w * 2.0) + aSeed.x * 60.0));
+        #elif KIND == 3
+          p += vec3(t * 0.8, 0.0, t * 0.3);
+        #else
+          p += vec3(t * 0.9 + sin(t * 0.7 + aSeed.w * 20.0) * 2.0, 0.0, cos(t * 0.5 + aSeed.w * 20.0) * 2.0);
+        #endif
+        vec3 rel = mod(p - uCam + R, 2.0 * R) - R;
+        vec3 w = uCam + rel;
+        float gnd = terrainH(w.xz);
+        #if KIND == 1
+          w.y = gnd + aSeed.y * 7.0 + sin(t * 2.0 + aSeed.w * 30.0) * 0.4;
+        #elif KIND == 2
+          w.y = max(gnd, waterLvl(biomeW(w.xz))) + 0.4 + aSeed.y * 3.5 + sin(t * 0.9 + aSeed.w * 20.0) * 0.5;
+        #elif KIND == 3
+          w.y = max(gnd, waterLvl(biomeW(w.xz))) + 0.5 + aSeed.y * 5.0;
+        #elif KIND == 4
+          w.y = gnd + 0.4 + aSeed.y * 6.0 + sin(t * 0.8 + aSeed.w * 10.0) * 0.6;
+        #endif
+        vA = dot(biomeW(w.xz), uMask) * blink * (1.0 - smoothstep(R * 0.65, R, length(rel.xz)));
+        if (w.y < gnd - 0.2) vA = 0.0;
+        vRot = aSeed.w * 6.283;
+        vec4 mv = viewMatrix * vec4(w, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = ${size.toFixed(2)} * (0.6 + aSeed.x * 0.8) * projectionMatrix[1][1] * uViewH * 0.5 / max(-mv.z, 0.5);
+        if (vA <= 0.001) gl_PointSize = 0.0;
+      }`,
+    fragmentShader: `uniform sampler2D tDot; uniform vec3 uColor; uniform float uOpacity; varying float vA; varying float vRot;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        uv = mat2(cos(vRot), -sin(vRot), sin(vRot), cos(vRot)) * uv + 0.5;
+        float a = texture2D(tDot, uv).a * vA * uOpacity;
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(uColor, a);
+      }`,
+    defines: { KIND: kind },
+  });
+  const pts = new THREE.Points(g, m);
+  pts.frustumCulled = false;
+  pts.renderOrder = 2;
+  scene.add(pts);
+  return pts;
+}
+const weather = [
+  weatherLayer(0, 9000, 45, 0.16, [1.6, 1.6, 1.7], [0, 0, 1, 0], 0.95, false),          // snowfall
+  weatherLayer(0, 2500, 45, 0.12, [0.8, 0.85, 0.75], [0, 0, 0, 0.6], 0.5, false),       // ash drifting down in the swamp
+  weatherLayer(1, 3500, 60, 0.35, [1.0, 0.82, 0.55], [0, 1, 0, 0], 0.35, false),        // blowing sand
+  weatherLayer(2, 900, 55, 0.22, [2.2, 3.2, 0.9], [0, 0, 0, 1], 1.0, true),             // fireflies (bright enough to bloom)
+  weatherLayer(3, 160, 90, 20.0, [0.16, 0.2, 0.15], [0, 0, 0.5, 1], 0.5, false, mistTex), // ground mist
+  weatherLayer(4, 1600, 40, 0.045, [1.6, 1.45, 0.9], [1, 0, 0, 0], 0.6, true),           // pollen and fluff in the sunbeams
+];
+
+// Quality governor: if frames get slow, thin the grass first, then lower the render resolution;
+// when there's headroom, bring them back.
+const quality = { level: 1, pr: Math.min(devicePixelRatio, 2), frames: 0, time: 0 };
+function governQuality(elapsed) {
+  // ignore loading hitches (model uploads, shader compiles) and the first seconds after start
+  if (elapsed > 0.25 || performance.now() < 10000) { quality.frames = 0; quality.time = 0; return; }
+  quality.frames++; quality.time += elapsed;
+  if (quality.time < 1.5) return;
+  const fps = quality.frames / quality.time;
+  quality.frames = 0; quality.time = 0;
+  if (fps < 38) {
+    if (quality.level > 0.35) quality.level = Math.max(0.35, quality.level - 0.15);
+    else if (quality.pr > 0.75) quality.pr = Math.max(0.75, quality.pr * 0.9);
+  } else if (fps > 52) {
+    if (quality.pr < Math.min(devicePixelRatio, 2)) quality.pr = Math.min(Math.min(devicePixelRatio, 2), quality.pr / 0.85);
+    else quality.level = Math.min(1, quality.level + 0.1);
+  } else return;
+  for (const g of [grassNear, grassFar]) g.geometry.instanceCount = Math.floor(g.geometry.userData.full * quality.level);
+  if (Math.abs(renderer.getPixelRatio() - quality.pr) > 0.01) {
+    renderer.setPixelRatio(quality.pr);
+    composer.setPixelRatio?.(quality.pr);
+    composer.setSize(innerWidth, innerHeight);
+  }
+}
+
+function scatter(position, cx, cz, minD, maxD) {
+  const a = rand(0, TAU), d = rand(minD, maxD);
+  position.x = cx + Math.cos(a) * d;
+  position.z = cz + Math.sin(a) * d;
+}
+
+// Photoreal trees come in three detail levels, made offline from the Poly Haven scans:
+// full detail up close, lighter in the middle distance, very light far away.
+// three.js swaps them every frame by distance from the camera (and skips anything off screen).
+const TREE_LODS = [['near', 0], ['mid', 45], ['far', 150]];
+function addTreeLod(t, file) {
+  const name = file.slice(4), lod = new THREE.LOD();
+  t.group.add(lod);
+  for (const [level, distance] of TREE_LODS) {
+    loadTemplate(`real/${name}_${level}.glb`, 1, { fitHeight: true, onGround: true }).then(template => {
+      if (!template || t.file !== file) return;
+      lod.addLevel(template.clone(), distance);
+    });
+  }
+}
+const trees = []; // trunks are solid up to height h
+for (let i = 0; i < 200; i++) {
+  const h = rand(3, 6), s = rand(2, 3.5);
+  const group = new THREE.Group();
+  group.scale.setScalar(h + s * 1.4);
+  group.rotation.y = rand(0, TAU);
+  scene.add(group);
+  trees.push({ group, x: 0, z: 0, h, s, file: null });
+}
+
+// ---------- The elephant (real rigged model, pivot at body centre, faces -Z) ----------
+const MODEL_SCALE = 1.4;
+const EX = 1.3, EY = 2.35, EZ = 3.0; // collision ellipsoid half-extents
+const FART_PORT = new THREE.Vector3(0, 0.4, 3.3);
+
+const elephant = new THREE.Group();
+scene.add(elephant);
+
+// [bone name pattern, max bend (rad), spring stiffness]
+const FLOPPY_BONES = [
+  [/trunk_\d+$/, 0.7, 10], [/tail_\d+$/, 0.8, 8], [/ear_root/, 1.3, 12], [/ear_mid_01/, 0.9, 12],
+  [/humerus|femur/, 1.6, 10], [/forearm|tibia/, 1.4, 10], [/manus|pes/, 1.0, 14],
+  [/neck_0\d$/, 0.8, 14], [/head$/, 0.7, 14], [/jaw$/, 0.9, 14], [/spine_0[234]$/, 0.45, 22],
+];
+const STRETCHY = /trunk_01$|tail_01$|neck_01$|humerus|femur/;
+
+let mixer = null, idleAction = null, walkAction = null, modelError = false;
+const restPose = []; // every bone's bind pose, restored when the ragdoll starts
+const floppy = [];
+const trunkBones = [], earBones = []; // driven directly by the trunk attack
+let headBone = null, jawBone = null;
+
+gltfLoader.load('./assets/elephant-rigged.glb', gltf => {
+  const model = gltf.scene;
+  model.scale.setScalar(MODEL_SCALE);
+  model.rotation.y = Math.PI;
+  model.position.set(0, -EY, 0.9 * MODEL_SCALE);
+  model.traverse(o => {
+    if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+    if (o.isSkinnedMesh && /Elephant/.test(o.name)) { elephantSkin = o; makeBruisable(o.material); }
+    if (!o.isBone) return;
+    restPose.push({ bone: o, pos: o.position.clone(), quat: o.quaternion.clone(), scale: o.scale.clone() });
+    if (/trunk_\d+$/.test(o.name)) trunkBones.push(o);
+    if (/ear_root/.test(o.name)) earBones.push(o);
+    if (/head$/.test(o.name)) headBone = o;
+    if (/jaw$/.test(o.name)) jawBone = o;
+    const flop = FLOPPY_BONES.find(([re]) => re.test(o.name));
+    if (flop) floppy.push({
+      bone: o, rest: o.quaternion.clone(), limit: flop[1], k: flop[2], stretch: STRETCHY.test(o.name),
+      ang: new THREE.Vector3(), vel: new THREE.Vector3(),
+      wa: [randVec(1), randVec(1), randVec(1)], ww: [randVec(1), randVec(1), randVec(1)],
+    });
+  });
+  trunkBones.sort((a, b) => a.name.localeCompare(b.name)); // base of the trunk first
+  elephant.add(model);
+  elephant.updateMatrixWorld(true);
+  const elephantInv = elephant.matrixWorld.clone().invert();
+  model.traverse(o => {
+    if (o.isBone && /DEF-(spine_0[23]|pelvis|head)$/.test(o.name)) {
+      armorAnchors[o.name] = { bone: o, inv: elephantInv.clone().premultiply(new THREE.Matrix4()).multiply(new THREE.Matrix4()) };
+      armorAnchors[o.name].inv = o.matrixWorld.clone().invert().multiply(elephant.matrixWorld);
+    }
+  });
+  applyArmor();
+  applyTrunks();
+
+  mixer = new THREE.AnimationMixer(model);
+  const clip = name => gltf.animations.find(c => c.name.includes(name));
+  idleAction = mixer.clipAction(clip('Idle'));
+  walkAction = mixer.clipAction(clip('Walk'));
+  idleAction.play();
+  walkAction.play();
+  walkAction.setEffectiveWeight(0);
+}, undefined, () => { modelError = true; });
+
+function trunkTipWorld() {
+  const b = trunkBones[trunkBones.length - 1];
+  return b ? b.getWorldPosition(new THREE.Vector3()) : game.pos.clone();
+}
+// ---------- Bruises and blood stains on skin ----------
+// Each bruisable material gets up to 16 spots in the mesh's own (bind-pose) space. A spot is a bruise
+// (dark purple-red, turning green-yellow as it heals) or wet blood (glossy dark red that dries).
+const BRUISE_MAX = 16;
+function makeBruisable(material, radiusScale = 1) {
+  const spots = Array.from({ length: BRUISE_MAX }, () => new THREE.Vector4(0, 0, 0, 0));
+  const info = Array.from({ length: BRUISE_MAX }, () => new THREE.Vector4(1, 0, 0, 0));
+  material.userData.bruise = { spots, info, next: 0, radiusScale };
+  material.onBeforeCompile = sh => {
+    sh.uniforms.uSpots = { value: spots };
+    sh.uniforms.uSpotInfo = { value: info };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBindPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindPos = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vBindPos; uniform vec4 uSpots[${BRUISE_MAX}]; uniform vec4 uSpotInfo[${BRUISE_MAX}];
+        float bHash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float bNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(bHash(i), bHash(i + vec3(1,0,0)), f.x), mix(bHash(i + vec3(0,1,0)), bHash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(bHash(i + vec3(0,0,1)), bHash(i + vec3(1,0,1)), f.x), mix(bHash(i + vec3(0,1,1)), bHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        float gWet = 0.0;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        for (int i = 0; i < ${BRUISE_MAX}; i++) {
+          vec4 sp = uSpots[i]; vec4 inf = uSpotInfo[i];
+          if (sp.w <= 0.0) continue;
+          float r = inf.x;
+          float d = distance(vBindPos, sp.xyz) / r;
+          float mottled = d + (bNoise(vBindPos / r * 3.0 + float(i)) - 0.5) * 0.7;
+          float f = (1.0 - smoothstep(0.35, 1.0, mottled)) * sp.w;
+          if (f <= 0.0) continue;
+          if (inf.z < 0.5) {
+            // bruise: deep purple-red core, ring of green-yellow as it ages
+            float age = inf.y;
+            vec3 core = mix(vec3(0.22, 0.03, 0.08), vec3(0.18, 0.06, 0.2), smoothstep(0.0, 0.4, age));
+            vec3 rim = mix(vec3(0.35, 0.08, 0.12), vec3(0.45, 0.42, 0.12), smoothstep(0.3, 1.0, age));
+            vec3 bc = mix(core, rim, smoothstep(0.2, 0.9, mottled));
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * bc * 2.2, f * 0.9);
+          } else {
+            // blood: glossy and bright while wet, dark brown when dry, spattered edge
+            float spat = step(0.45, bNoise(vBindPos / r * 9.0 + float(i) * 3.0));
+            float fb = f * mix(1.0, spat, smoothstep(0.4, 0.9, d));
+            vec3 blood = mix(vec3(0.32, 0.0, 0.0), vec3(0.12, 0.03, 0.02), inf.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, blood, fb);
+            gWet = max(gWet, fb * (1.0 - inf.y));
+          }
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, gWet);');
+  };
+  material.needsUpdate = true;
+  return material.userData.bruise;
+}
+// marks a spot on a mesh at a world-space point; radius in metres, kind 0 = bruise, 1 = blood
+const _bp = new THREE.Vector3(), _bs = new THREE.Vector3();
+function addSpot(mesh, worldPoint, radius, kind, strength = 1) {
+  const b = mesh.material?.userData?.bruise;
+  if (!b) return;
+  mesh.updateWorldMatrix(true, false);
+  _bp.copy(worldPoint);
+  mesh.worldToLocal(_bp);
+  // snap onto the surface: nearest of a sample of the mesh's own vertices
+  const posAttr = mesh.geometry.attributes.position;
+  const step = Math.max(1, Math.floor(posAttr.count / 3000));
+  let best = Infinity, bx = 0, by = 0, bz = 0;
+  for (let i = 0; i < posAttr.count; i += step) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const d = (x - _bp.x) ** 2 + (y - _bp.y) ** 2 + (z - _bp.z) ** 2;
+    if (d < best) { best = d; bx = x; by = y; bz = z; }
+  }
+  mesh.getWorldScale(_bs);
+  // merge into an existing spot of the same kind close by, else take the oldest slot
+  let slot = -1;
+  for (let i = 0; i < BRUISE_MAX; i++) {
+    const sp = b.spots[i], inf = b.info[i];
+    if (sp.w > 0 && inf.z === kind && Math.hypot(sp.x - bx, sp.y - by, sp.z - bz) < inf.x * 0.5) { slot = i; break; }
+  }
+  if (slot >= 0) {
+    b.spots[slot].w = Math.min(1, b.spots[slot].w + strength * 0.5);
+    b.info[slot].x = Math.min(b.info[slot].x * 1.15, radius * 2 / _bs.x * b.radiusScale);
+    b.info[slot].y = 0;
+    return;
+  }
+  slot = b.next; b.next = (b.next + 1) % BRUISE_MAX;
+  b.spots[slot].set(bx, by, bz, Math.min(1, strength));
+  b.info[slot].set(radius / _bs.x * b.radiusScale, 0, kind, 0);
+}
+function ageSpots(material, dt, healRate) {
+  const b = material?.userData?.bruise;
+  if (!b) return;
+  for (let i = 0; i < BRUISE_MAX; i++) {
+    if (b.spots[i].w <= 0) continue;
+    b.info[i].y = Math.min(1, b.info[i].y + dt * (b.info[i].z ? 0.05 : 0.025)); // blood dries in ~20 s, bruises age over ~40 s
+    b.spots[i].w -= dt * healRate;
+  }
+}
+function clearSpots(material) { const b = material?.userData?.bruise; if (b) for (const sp of b.spots) sp.w = 0; }
+let elephantSkin = null;
+
+// ---------- Armour and extra trunks, bolted onto the skeleton so they ride along with the ragdoll ----------
+const armorAnchors = {}; // bone -> matrix from elephant space to that bone's space, taken in the bind pose
+function anchorTo(boneName, object, matrixInElephantSpace) {
+  const a = armorAnchors[boneName];
+  if (!a) return false;
+  object.matrixAutoUpdate = false;
+  object.matrix.multiplyMatrices(a.inv, matrixInElephantSpace);
+  a.bone.add(object);
+  return true;
+}
+function plateTexture(gold) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = gold ? '#c9a24a' : '#9aa0a8'; ctx.fillRect(0, 0, 512, 512);
+  // brushed metal and scratches
+  for (let i = 0; i < 1600; i++) {
+    ctx.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.08})`;
+    const x = Math.random() * 512, y = Math.random() * 512, l = 10 + Math.random() * 60;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + l, y + (Math.random() - 0.5) * 6); ctx.stroke();
+  }
+  // overlapping plates with dark seams and rivets
+  for (let row = 0; row < 4; row++) {
+    const y = row * 128;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, y, 512, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(0, y + 6, 512, 3);
+    for (let x = 16; x < 512; x += 42) {
+      const g = ctx.createRadialGradient(x - 2, y + 22, 1, x, y + 24, 8);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.5, gold ? '#8a6420' : '#5d636b'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + 24, 7, 0, TAU); ctx.fill();
+    }
+  }
+  // grime and dents
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, r = 10 + Math.random() * 50;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(40,25,10,0.18)'); g.addColorStop(1, 'rgba(40,25,10,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+const steelTex = plateTexture(false), goldTex = plateTexture(true);
+const steelMat = new THREE.MeshStandardMaterial({ map: steelTex, bumpMap: steelTex, bumpScale: 3, metalness: 0.95, roughness: 0.32 });
+const goldMat = new THREE.MeshStandardMaterial({ map: goldTex, bumpMap: goldTex, bumpScale: 3, metalness: 1, roughness: 0.25 });
+const armorParts = [];
+function shell(rx, ry, rz, thetaLen, mat, phiLen = TAU, phiStart = 0) {
+  const g = new THREE.SphereGeometry(1, 48, 24, phiStart, phiLen, 0, thetaLen);
+  g.scale(rx, ry, rz);
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+const _am = new THREE.Matrix4(), _aq = new THREE.Quaternion(), _as = new THREE.Vector3(1, 1, 1);
+function place(boneName, obj, x, y, z, rx = 0, ry = 0, rz = 0) {
+  _am.compose(_t.set(x, y, z), _aq.setFromEuler(_e.set(rx, ry, rz)), _as);
+  if (anchorTo(boneName, obj, _am)) armorParts.push(obj);
+}
+// level 1: steel back barding; 2: + kite shields on the flanks; 3: + gilded head plate and rump guard
+function applyArmor() {
+  for (const p of armorParts) p.removeFromParent();
+  armorParts.length = 0;
+  if (!game.armor || !armorAnchors['DEF-spine_03']) return;
+  const metal = game.armor >= 3 ? goldMat : steelMat;
+  place('DEF-spine_03', shell(1.5, 1.15, 1.25, Math.PI * 0.42, metal), 0, 0.95, 0.55);
+  place('DEF-spine_02', shell(1.45, 1.05, 0.95, Math.PI * 0.4, metal), 0, 0.93, 1.75);
+  if (game.armor >= 2) {
+    for (const side of [-1, 1]) loadTemplate('real/kite_shield/kite_shield.gltf', 2.3).then(t => {
+      if (!t || game.armor < 2) return;
+      const sh = cloneModel(t);
+      place('DEF-spine_03', sh, side * 1.42, 0.85, 0.85, 0, side * Math.PI / 2, Math.PI / 2);
+    });
+  }
+  if (game.armor >= 3) {
+    place('DEF-head', shell(0.55, 0.7, 0.45, Math.PI * 0.5, goldMat, Math.PI, 0), 0, 1.62, -1.9, -0.9, Math.PI, 0);
+    place('DEF-pelvis', shell(1.3, 0.95, 0.7, Math.PI * 0.45, goldMat), 0, 0.85, 2.75, 0.25, 0, 0);
+  }
+}
+// sparks fly when something hits the armour
+function armorSparks(from) {
+  const p = from ? _fy.copy(from).lerp(game.pos, 0.6) : _fy.copy(game.pos);
+  for (let i = 0; i < 10; i++) spawnSmoke(p, randVec(9), _fartCol.setRGB(4, 2.4, 0.8), rand(0.08, 0.18), rand(0.15, 0.35), 1);
+  _fy.set(0, 1, 0);
+  blip('square', [2400, 1800, 3000], 0.12, 0.12);
+}
+
+// Extra trunks: skinned tubes with their own little bone chains, wrinkled like the real one.
+const trunkSkinTex = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#7f776f'; ctx.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 4000; i++) { ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,250,240' : '30,25,20'},${Math.random() * 0.06})`; ctx.fillRect(Math.random() * 256, Math.random() * 512, 2 + Math.random() * 6, 1 + Math.random() * 3); }
+  for (let y = 0; y < 512; y += 7 + Math.random() * 6) { // wrinkle rings
+    ctx.strokeStyle = `rgba(25,20,15,${0.25 + Math.random() * 0.3})`; ctx.lineWidth = 1 + Math.random() * 2;
+    ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= 256; x += 16) ctx.lineTo(x, y + (Math.random() - 0.5) * 4); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+})();
+const trunkSkinMat = new THREE.MeshStandardMaterial({ map: trunkSkinTex, bumpMap: trunkSkinTex, bumpScale: 4, roughness: 0.85 });
+const EXTRA_TRUNK_BONES = 10, EXTRA_TRUNK_LEN = 2.6;
+const extraTrunks = [];
+function makeExtraTrunk() {
+  const geo = new THREE.CylinderGeometry(0.24, 0.06, EXTRA_TRUNK_LEN, 20, 40, true);
+  geo.translate(0, -EXTRA_TRUNK_LEN / 2, 0); // hangs down from its root
+  const pos = geo.attributes.position, idx = [], wgt = [];
+  const seg = EXTRA_TRUNK_LEN / (EXTRA_TRUNK_BONES - 1);
+  for (let i = 0; i < pos.count; i++) {
+    const f = -pos.getY(i) / seg, b = Math.min(EXTRA_TRUNK_BONES - 2, Math.floor(f)), w = f - b;
+    idx.push(b, b + 1, 0, 0); wgt.push(1 - w, w, 0, 0);
+  }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wgt, 4));
+  const bones = [];
+  for (let i = 0; i < EXTRA_TRUNK_BONES; i++) {
+    const b = new THREE.Bone();
+    b.position.y = i ? -seg : 0;
+    if (i) bones[i - 1].add(b);
+    bones.push(b);
+  }
+  const mesh = new THREE.SkinnedMesh(geo, trunkSkinMat);
+  mesh.add(bones[0]);
+  mesh.bind(new THREE.Skeleton(bones));
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  return { mesh, bones, phase: Math.random() * TAU, sway: new THREE.Vector2() };
+}
+const TRUNK_SPOTS = [[-0.42, 0.25], [0.42, -0.25], [-0.78, 0.5], [0.78, -0.5], [0, 0]]; // [sideways offset, splay]
+function applyTrunks() {
+  while (extraTrunks.length > game.trunks) extraTrunks.pop().mesh.removeFromParent();
+  while (extraTrunks.length < game.trunks && armorAnchors['DEF-head']) {
+    const i = extraTrunks.length, [x, splay] = TRUNK_SPOTS[i % TRUNK_SPOTS.length];
+    const t = makeExtraTrunk();
+    t.splay = splay;
+    _am.compose(_t.set(x, 0.95 + (i >= 2 ? 0.25 : 0), -2.3 + Math.abs(x) * 0.25), _aq.setFromEuler(_e.set(-0.25, 0, splay)), _as);
+    anchorTo('DEF-head', t.mesh, _am);
+    extraTrunks.push(t);
+  }
+}
+// sway, curl, and lash out with the real trunk when attacking
+function animateTrunks(dt) {
+  if (!extraTrunks.length) return;
+  const tm = performance.now() / 1000;
+  const p = game.attack > 0 ? 1 - game.attack / ATTACK_TIME : -1;
+  for (const t of extraTrunks) {
+    t.bones.forEach((b, i) => {
+      const k = i / EXTRA_TRUNK_BONES;
+      let x = Math.sin(tm * 1.7 + t.phase - i * 0.5) * 0.08 + 0.06 * k, z = Math.sin(tm * 1.3 + t.phase * 2 - i * 0.4) * 0.07;
+      if (p >= 0) {
+        const q = Math.max(0, p - i * 0.02);
+        const whip = q < 0.3 ? -q / 0.3 : -Math.cos((q - 0.3) / 0.7 * Math.PI * 2.5) * (1 - (q - 0.3) / 0.7 * 0.6);
+        x += whip * 0.32;
+        z += Math.sin(q * Math.PI) * t.splay * 0.5;
+      }
+      if (game.mode === 'ragdoll') { x += Math.sin(tm * 9 + i) * 0.15; z += Math.cos(tm * 7 + i) * 0.15; }
+      b.rotation.set(i ? x : 0, 0, i ? z : 0);
+    });
+  }
+}
+
+function setRestPose() {
+  for (const r of restPose) { r.bone.position.copy(r.pos); r.bone.quaternion.copy(r.quat); r.bone.scale.copy(r.scale); }
+  for (const f of floppy) { f.ang.set(0, 0, 0); f.vel.set(0, 0, 0); }
+}
+
+function kickBones(strength) {
+  for (const f of floppy) f.vel.add(randVec(strength));
+}
+
+const _e = new THREE.Euler(), _q = new THREE.Quaternion();
+const _down = new THREE.Vector3(), _r = new THREE.Vector3(), _vc = new THREE.Vector3(), _t = new THREE.Vector3();
+// Spring-driven limbs: each bone lags behind the body's acceleration and spin
+function updateFloppy(dt, accelLocal, spinLocal) {
+  for (const f of floppy) {
+    for (let i = 0; i < 3; i++) {
+      const force = f.wa[i].dot(accelLocal) * 0.3 + f.ww[i].dot(spinLocal) * 3;
+      let v = f.vel.getComponent(i), a = f.ang.getComponent(i);
+      v += (force - f.k * a - 1.0 * v) * dt;
+      a += v * dt;
+      const limit = i === 1 ? f.limit * 0.4 : f.limit;
+      if (Math.abs(a) > limit) { a = Math.sign(a) * limit; v *= -0.5; }
+      f.vel.setComponent(i, v);
+      f.ang.setComponent(i, a);
+    }
+    f.bone.quaternion.copy(f.rest).multiply(_q.setFromEuler(_e.set(f.ang.x, f.ang.y, f.ang.z)));
+    if (f.stretch) f.bone.scale.set(1, 1 + Math.min(2.5, f.vel.length() * 0.15), 1);
+  }
+}
+
+// ---------- Fart gas, bubbles and blood ----------
+// soft smoke texture: lots of overlapping fuzzy blobs
+function fxTexture(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// billowy smoke: hundreds of soft blobs at several sizes, darker underneath, faded out at the rim
+function makeSmokeTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < 260; i++) {
+    const a = Math.random() * TAU, d = Math.pow(Math.random(), 0.7) * 80, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.85;
+    const r = 6 + Math.random() * (i < 40 ? 50 : 22);
+    const shade = Math.round(200 + 55 * (1 - (y - 48) / 160)); // lit from above
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${shade},${shade},${shade},${i < 40 ? 0.1 : 0.16})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  const mask = ctx.createRadialGradient(128, 128, 30, 128, 128, 128);
+  mask.addColorStop(0, 'rgba(0,0,0,1)'); mask.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = mask; ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const smokeTexes = [makeSmokeTex(), makeSmokeTex(), makeSmokeTex(), makeSmokeTex()];
+const smokeTex = smokeTexes[0];
+const splatTex = fxTexture(ctx => {
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, r = 26 + Math.random() * 14; ctx[i ? 'lineTo' : 'moveTo'](64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+  ctx.fill();
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * TAU, d = 38 + Math.random() * 22;
+    ctx.beginPath(); ctx.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1.5 + Math.random() * 5, 0, TAU); ctx.fill();
+  }
+});
+function pool(count, make) { const list = []; for (let i = 0; i < count; i++) list.push(make()); list.next = 0; list.take = () => { const p = list[list.next]; list.next = (list.next + 1) % count; return p; }; return list; }
+
+// gas clouds
+const smoke = pool(360, () => {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 }));
+  sprite.visible = false; scene.add(sprite);
+  return { sprite, life: 0, maxLife: 1, vel: new THREE.Vector3(), size: 1, spin: 0, alpha: 1, phase: 0, fart: false, col: new THREE.Color() };
+});
+// droplets: blood, or green slime from popped bubbles
+const bloodMat = new THREE.MeshStandardMaterial({ color: 0x6a0000, emissive: 0x1a0000, roughness: 0.12, metalness: 0.1 });
+const slimeMat = new THREE.MeshStandardMaterial({ color: 0x7fd12a, emissive: 0x1c3a00, roughness: 0.15 });
+const dropGeo = new THREE.SphereGeometry(1, 10, 8);
+const drops = pool(260, () => {
+  const mesh = new THREE.Mesh(dropGeo, bloodMat);
+  mesh.visible = false; scene.add(mesh);
+  return { mesh, life: 0, vel: new THREE.Vector3(), size: 0.1, blood: true };
+});
+// blood splats left on the ground (stretched along the way the drop was flying, wet then drying)
+const splats = pool(160, () => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({
+    map: splatTex, color: 0x6e0000, roughness: 0.18, metalness: 0.05, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  mesh.visible = false; mesh.receiveShadow = true; scene.add(mesh);
+  return { mesh, age: 0, size: 1, stretch: 1, life: 30, pool: false };
+});
+const _wetBlood = new THREE.Color(0x7a0000), _dryBlood = new THREE.Color(0x2a0805);
+// bleeding: an arterial spray from a point, outwards, plus drips; owner = animal it came from (or null)
+function bleed(point, dir, strength, owner) {
+  const count = Math.round(6 + strength * 14);
+  for (let i = 0; i < count; i++) {
+    const big = Math.random() < 0.18;
+    _fx.copy(dir).multiplyScalar(rand(2, 7) * (big ? 0.6 : 1) * (0.6 + strength * 0.4))
+      .add(new THREE.Vector3(rand(-2.5, 2.5), rand(0.5, 4), rand(-2.5, 2.5)));
+    spawnDrop(point, _fx, big ? rand(0.12, 0.24) : rand(0.025, 0.08), true);
+  }
+  spawnSmoke(point, _fx.copy(dir).multiplyScalar(1.5), _fartCol.setRGB(0.45, 0.01, 0.01), rand(0.5, 0.9) * (0.7 + strength * 0.3), rand(0.35, 0.6), 0.55);
+  // the wound keeps pumping for a moment, in heartbeats
+  if (owner) {
+    const local = owner.group.worldToLocal(point.clone());
+    owner.wounds.push({ local, dir: dir.clone(), time: 0, life: 0.8 + strength * 0.9, strength, beat: 0 });
+    if (owner.wounds.length > 4) owner.wounds.shift();
+  }
+}
+function stepWounds(a, dt) {
+  if (!a.wounds?.length) return;
+  for (let i = a.wounds.length - 1; i >= 0; i--) {
+    const w = a.wounds[i];
+    w.time += dt;
+    if (w.time > w.life) { a.wounds.splice(i, 1); continue; }
+    const pulse = Math.max(0, Math.sin(w.time * TAU * 2.6)); // ~150 bpm, panicking
+    w.beat += dt * (2 + pulse * 30) * w.strength * (1 - w.time / w.life);
+    const p = a.group.localToWorld(_fy.copy(w.local));
+    while (w.beat >= 1) {
+      w.beat -= 1;
+      _fx.copy(w.dir).multiplyScalar(rand(1.5, 4) * (0.4 + pulse)).add(new THREE.Vector3(rand(-0.6, 0.6), rand(0, 1.5), rand(-0.6, 0.6))).add(a.vel);
+      spawnDrop(p, _fx, rand(0.03, 0.09), true);
+    }
+    _fy.set(0, 1, 0);
+  }
+}
+function placeSplat(x, z, size, stretch, angle, pool = false) {
+  const sp = splats.take();
+  sp.mesh.position.set(x, heightAt(x, z) + (pool ? 0.03 : 0.045), z);
+  sp.mesh.rotation.set(0, angle, 0);
+  sp.size = size; sp.stretch = stretch; sp.age = 0; sp.pool = pool; sp.life = pool ? 45 : rand(25, 35);
+  sp.mesh.material.color.copy(_wetBlood);
+  sp.mesh.visible = true;
+  return sp;
+}
+function bloodPool(pos, size) { placeSplat(pos.x, pos.z, size, 1, rand(0, TAU), true); }
+const _fx = new THREE.Vector3(), _fy = new THREE.Vector3(0, 1, 0);
+
+function spawnSmoke(origin, vel, color, size, life, alpha) {
+  const p = smoke.take();
+  p.sprite.position.copy(origin).add(randVec(0.35));
+  p.vel.copy(vel);
+  p.life = p.maxLife = life;
+  p.size = size; p.alpha = alpha;
+  p.spin = rand(-1.5, 1.5);
+  p.sprite.material.rotation = rand(0, TAU);
+  p.sprite.material.color.copy(color);
+  p.col.copy(color);
+  p.sprite.material.map = smokeTexes[Math.floor(Math.random() * smokeTexes.length)];
+  p.phase = rand(0, TAU);
+  p.fart = false;
+  p.sprite.visible = true;
+  return p;
+}
+function spawnDrop(origin, vel, size, blood) {
+  const d = drops.take();
+  d.mesh.position.copy(origin);
+  d.vel.copy(vel);
+  d.size = size; d.blood = blood; d.life = 3;
+  d.mesh.material = blood ? bloodMat : slimeMat;
+  d.mesh.visible = true;
+}
+const _fartCol = new THREE.Color(), _greyHaze = new THREE.Color(0.62, 0.64, 0.55);
+function spawnPuff(origin, dir, red = false) {
+  if (red) {
+    // blood: heavy glossy droplets thrown out and up, plus a fine red mist
+    for (let i = 0; i < 3; i++) {
+      _fx.copy(dir).multiplyScalar(rand(3, 9)).add(new THREE.Vector3(rand(-6, 6), rand(1, 7), rand(-6, 6)));
+      spawnDrop(_fx.clone().multiplyScalar(0.03).add(origin), _fx, rand(0.06, 0.2), true);
+    }
+    if (Math.random() < 0.3) spawnSmoke(origin, randVec(2), _fartCol.setRGB(0.5, 0.02, 0.02), rand(0.8, 1.4), rand(0.4, 0.7), 0.6);
+    return;
+  }
+  // fart: thick, rolling, sickly yellow-green smoke that billows out, rises, swirls and thins to grey haze
+  _fx.copy(dir).multiplyScalar(rand(3, 9)).add(new THREE.Vector3(rand(-1.5, 1.5), rand(-2, 1), rand(-1.5, 1.5)));
+  const p = spawnSmoke(origin, _fx, _fartCol.setHSL(rand(0.15, 0.22), rand(0.25, 0.45), rand(0.32, 0.46)), rand(0.6, 1.1), rand(2.2, 3.8), rand(0.45, 0.65));
+  p.fart = true;
+}
+
+function updatePuffs(dt) {
+  for (const p of smoke) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.sprite.visible = false; continue; }
+    p.sprite.position.addScaledVector(p.vel, dt);
+    p.vel.multiplyScalar(Math.pow(0.25, dt));
+    const age = 1 - p.life / p.maxLife;
+    if (p.fart) {
+      // turbulence: each puff drifts and curls on its own, rises as it warms, spreads as it ages
+      const tt = performance.now() / 1000 + p.phase;
+      p.vel.x += Math.sin(tt * 1.3 + p.phase * 2) * 1.6 * dt;
+      p.vel.z += Math.cos(tt * 1.1 + p.phase) * 1.6 * dt;
+      p.vel.y += 0.55 * dt;
+      p.sprite.scale.setScalar(p.size * (1 + Math.sqrt(age) * 5.5));
+      p.sprite.material.color.copy(p.col).lerp(_greyHaze, Math.min(1, age * 1.3));
+      p.sprite.material.opacity = p.alpha * Math.min(1, age * 10) * Math.pow(1 - age, 1.7);
+    } else {
+      p.vel.y += 0.8 * dt;
+      p.sprite.scale.setScalar(p.size * (1.2 + age * 4));
+      p.sprite.material.opacity = p.alpha * Math.min(1, age * 8) * Math.pow(1 - age, 1.5);
+    }
+    p.sprite.material.rotation += p.spin * dt * (1 - age * 0.7);
+  }
+  for (const d of drops) {
+    if (d.life <= 0) continue;
+    d.life -= dt;
+    d.vel.y -= 25 * dt;
+    d.mesh.position.addScaledVector(d.vel, dt);
+    // stretched along the direction it flies, like a real droplet
+    const speed = d.vel.length();
+    d.mesh.quaternion.setFromUnitVectors(_fy, _fx.copy(d.vel).divideScalar(speed || 1));
+    d.mesh.scale.set(d.size, d.size * (1 + Math.min(4, speed * 0.12)), d.size);
+    const gy = heightAt(d.mesh.position.x, d.mesh.position.z);
+    if (d.mesh.position.y <= gy || d.life <= 0) {
+      d.mesh.visible = false;
+      d.life = 0;
+      if (d.blood && d.mesh.position.y <= gy + 0.5) {
+        // impact: the splat smears out in the direction the drop was travelling
+        const hs = Math.hypot(d.vel.x, d.vel.z);
+        placeSplat(d.mesh.position.x, d.mesh.position.z, d.size * rand(6, 10), 1 + Math.min(2.5, hs * 0.15), Math.atan2(d.vel.x, d.vel.z));
+        // big drops fling a few tiny secondary droplets
+        if (d.size > 0.12 && Math.random() < 0.6) for (let k = 0; k < 3; k++) spawnDrop(_fx.set(d.mesh.position.x, gy + 0.05, d.mesh.position.z), new THREE.Vector3(rand(-2, 2) + d.vel.x * 0.2, rand(1, 2.5), rand(-2, 2) + d.vel.z * 0.2), rand(0.02, 0.04), true);
+      }
+    }
+  }
+  for (const sp of splats) {
+    if (!sp.mesh.visible) continue;
+    sp.age += dt;
+    // splats spread in a blink, pools seep outward for a few seconds
+    const grow = sp.pool ? Math.min(1, 0.15 + sp.age * 0.18) : Math.min(1, 0.3 + sp.age * 6);
+    sp.mesh.scale.set(sp.size * grow, 1, sp.size * grow * sp.stretch);
+    const dry = Math.min(1, sp.age / 20);
+    sp.mesh.material.color.copy(_wetBlood).lerp(_dryBlood, dry);
+    sp.mesh.material.roughness = 0.12 + dry * 0.7;
+    sp.mesh.material.opacity = 0.95 * (1 - THREE.MathUtils.smoothstep(sp.age, sp.life - 5, sp.life));
+    if (sp.age > sp.life) sp.mesh.visible = false;
+  }
+}
+
+// ---------- Coins ----------
+const coinGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.25, 28).rotateX(Math.PI / 2);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc933, emissive: 0x7a5200, metalness: 0.7, roughness: 0.3 });
+const coins = [];
+for (let i = 0; i < COIN_COUNT; i++) {
+  const mesh = new THREE.Mesh(coinGeo, coinMat);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  coins.push({ mesh, done: false });
+}
+
+// ---------- Sound (synthesized, no files) ----------
+let audioCtx = null;
+function fartSound() {
+  audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume?.();
+  const t = audioCtx.currentTime, dur = rand(0.5, 1.0);
+  const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buf;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(500, t);
+  lp.frequency.exponentialRampToValueAtTime(120, t + dur);
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(rand(70, 110), t);
+  osc.frequency.exponentialRampToValueAtTime(rand(35, 50), t + dur);
+  // flutter: amplitude wobble makes it "brap" instead of hiss
+  const flutter = audioCtx.createOscillator();
+  flutter.frequency.value = rand(18, 30);
+  const flutterGain = audioCtx.createGain();
+  flutterGain.gain.value = 0.4;
+  const amp = audioCtx.createGain();
+  amp.gain.value = 0.6;
+  flutter.connect(flutterGain).connect(amp.gain);
+  const env = audioCtx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(0.8, t + 0.03);
+  env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  noise.connect(lp).connect(amp);
+  osc.connect(amp);
+  amp.connect(env).connect(audioCtx.destination);
+  for (const n of [noise, osc, flutter]) { n.start(t); n.stop(t + dur); }
+}
+
+// ---------- Game state ----------
+const INERTIA = 1.6, FRICTION = 0.7, BODY_RADIUS = 2.0;
+const CHARGE_TIME = 1.2, MEGA_TIME = 10, MEGA_UP = 30, MEGA_FWD = 16;
+const CAR_ACCEL = 22, CAR_RADIUS = 2.6, CAR_ENTER_RANGE = 8;
+const UP = new THREE.Vector3(0, 1, 0);
+const game = {
+  mode: 'stand', // 'stand' (animated, upright) or 'ragdoll' (tumbling rigid body + floppy limbs)
+  pos: new THREE.Vector3(0, EY + heightAt(0, 0), 0), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), spin: new THREE.Vector3(),
+  yaw: 0, fuel: FUEL_MAX, cooldown: 0, collected: 0, maxD: 0, maxH: 0,
+  restTimer: 0, downTimer: 0, sinkTimer: 0, sinkCooldown: 0, hopTimer: 12, grounded: true,
+  charging: false, charge: 0, mega: 0, megaSound: 0, touchTree: null,
+  car: null, carSpeed: 0,
+  hp: 100, maxHp: 100, deadTimer: 0, coins: 0, damage: 10, reach: 0, fuelMax: FUEL_MAX, biome: 0, shop: false,
+  armor: 0, trunks: 0, trunkMult: 1,
+  level: 0, levelKills: 0, kills: 0, attack: 0, attackSide: 1, attackHit: true, attackCooldown: 0,
+  stompCooldown: 0, dodgeCooldown: 0, dodgeTime: 0, invuln: 0, won: false, shake: 0,
+};
+const forward = () => new THREE.Vector3(-Math.sin(game.yaw), 0, -Math.cos(game.yaw));
+
+// A ten-second, self-contained cutscene for a fully charged tree impact.
+const cosmicCanvas = document.getElementById('cosmicCanvas');
+const cosmicCtx = cosmicCanvas.getContext('2d');
+const cosmic = {
+  active: false, time: 0, tree: null,
+  stars: Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), r: rand(0.5, 2.2), phase: rand(0, TAU) })),
+  sparks: Array.from({ length: 90 }, () => ({ angle: rand(0, TAU), speed: rand(0.25, 1), size: rand(2, 9), hue: rand(12, 58) })),
+};
+const lifeFlash = ['🐖', '🦋', '🐟', '🌳', '🐦', '🐢', '🐘', '🍄', '🐝', '🦒', '🦑', '🌻', '🐬', '🧑'];
+
+function resizeCosmicCanvas() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  cosmicCanvas.width = Math.round(innerWidth * dpr);
+  cosmicCanvas.height = Math.round(innerHeight * dpr);
+  cosmicCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function startCosmicFinale(tree) {
+  if (cosmic.active) return;
+  if (game.car) leaveCar();
+  cosmic.active = true;
+  cosmic.time = 0;
+  cosmic.tree = tree;
+  game.mega = 0;
+  game.charging = false;
+  game.charge = 0;
+  game.vel.set(0, 0, 0);
+  game.spin.set(0, 0, 0);
+  cosmicCanvas.style.display = 'block';
+  resizeCosmicCanvas();
+  blip('sawtooth', [100, 600, 1300], 0.7, 0.16);
+  drawCosmicFinale();
+}
+
+function drawPlanet(ctx, x, y, radius, hue, ring = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (ring) {
+    ctx.strokeStyle = `hsla(${hue + 35}, 85%, 76%, .55)`;
+    ctx.lineWidth = Math.max(3, radius * 0.12);
+    ctx.beginPath(); ctx.ellipse(0, 0, radius * 1.8, radius * 0.42, -0.35, 0, TAU); ctx.stroke();
+  }
+  const glow = ctx.createRadialGradient(-radius * 0.3, -radius * 0.4, radius * 0.1, 0, 0, radius);
+  glow.addColorStop(0, `hsl(${hue}, 100%, 82%)`);
+  glow.addColorStop(0.55, `hsl(${hue}, 78%, 52%)`);
+  glow.addColorStop(1, `hsl(${hue + 25}, 70%, 17%)`);
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, radius, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, radius * 0.05);
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath(); ctx.ellipse(0, i * radius * 0.35, radius * 0.9, radius * 0.14, -0.25, 0, TAU); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPig(ctx, x, y, size, angle) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle); ctx.scale(size / 100, size / 100);
+  ctx.fillStyle = '#ff9fc0';
+  ctx.beginPath(); ctx.ellipse(0, 8, 66, 40, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ff77a7';
+  ctx.fillRect(-42, 36, 16, 28); ctx.fillRect(27, 36, 16, 28);
+  ctx.beginPath(); ctx.moveTo(-51, -14); ctx.lineTo(-42, -65); ctx.lineTo(-12, -30); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(22, -30); ctx.lineTo(49, -62); ctx.lineTo(52, -12); ctx.fill();
+  ctx.fillStyle = '#ffb7ce';
+  ctx.beginPath(); ctx.arc(0, -18, 52, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ee6b97';
+  ctx.beginPath(); ctx.ellipse(0, 1, 29, 21, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#933854';
+  ctx.beginPath(); ctx.ellipse(-10, 1, 4, 6, 0, 0, TAU); ctx.ellipse(10, 1, 4, 6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1d1733';
+  ctx.beginPath(); ctx.arc(-24, -28, 5, 0, TAU); ctx.arc(24, -28, 5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function cosmicTitle(ctx, title, subtitle, w, h) {
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#7de9ff'; ctx.shadowBlur = 20;
+  ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.max(24, Math.min(w * 0.055, 58))}px system-ui`;
+  ctx.fillText(title, w / 2, h * 0.15);
+  ctx.shadowBlur = 0; ctx.fillStyle = '#cde6ff'; ctx.font = `700 ${Math.max(13, Math.min(w * 0.022, 22))}px system-ui`;
+  ctx.fillText(subtitle, w / 2, h * 0.21);
+}
+
+function drawCosmicFinale() {
+  const ctx = cosmicCtx, w = innerWidth, h = innerHeight, t = cosmic.time;
+  const sky = ctx.createLinearGradient(0, 0, w, h);
+  sky.addColorStop(0, t < 2 ? '#07152f' : '#080724');
+  sky.addColorStop(0.55, t < 7.4 ? '#33135d' : '#160c38');
+  sky.addColorStop(1, '#040713');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  for (const s of cosmic.stars) {
+    const streak = t < 7.4 ? 1 + Math.sin(t * 12 + s.phase) * 0.5 : 1;
+    const x = (s.x * w + t * (20 + s.r * 30)) % w;
+    const y = (s.y * h + t * (12 + s.r * 16)) % h;
+    ctx.fillStyle = `rgba(220,240,255,${0.4 + 0.5 * Math.abs(Math.sin(t * 4 + s.phase))})`;
+    ctx.fillRect(x, y, s.r, s.r * streak * (t < 7.4 ? 4 : 1));
+  }
+  if (t < 7.4) {
+    const drift = t * 150;
+    drawPlanet(ctx, (w * 0.12 + drift * 0.4) % (w + 220) - 100, h * 0.67, Math.min(w, h) * 0.18, 210);
+    drawPlanet(ctx, w * 0.83 - drift * 0.15, h * 0.38, Math.min(w, h) * 0.12, 28, true);
+    drawPlanet(ctx, w * 0.57 + Math.sin(t * 2) * 75, h * 0.85, Math.min(w, h) * 0.1, 300);
+    if (t < 2) {
+      const p = t / 2;
+      drawPig(ctx, w * (0.5 + 0.25 * p), h * (1.15 - 0.9 * p), 110 - p * 30, -p * 3);
+      cosmicTitle(ctx, 'PIG LAUNCH!', 'The tree impact opens a cosmic shortcut', w, h);
+    } else {
+      drawPig(ctx, w * (0.5 + Math.sin(t * 3) * 0.1), h * (0.48 + Math.cos(t * 4) * 0.08), 74, t * 2.5);
+      if (t >= 3.2) {
+        const n = Math.floor((t - 3.2) * 9);
+        ctx.textAlign = 'center'; ctx.font = `${Math.min(w, h) * 0.19}px "Segoe UI Emoji", sans-serif`;
+        for (let i = 0; i < 4; i++) {
+          const index = (n + i * 3) % lifeFlash.length;
+          const x = w * (0.15 + ((index * 37) % 70) / 100);
+          const y = h * (0.35 + ((index * 23) % 48) / 100);
+          ctx.globalAlpha = i === 0 ? 0.95 : 0.45;
+          ctx.fillText(lifeFlash[index], x, y);
+        }
+        ctx.globalAlpha = 1;
+      }
+      cosmicTitle(ctx, 'LIFE. WORLDS. EVERYTHING.', 'Planets and living beings flash past the elephant’s eyes', w, h);
+    }
+  } else if (t < 9) {
+    ctx.fillStyle = '#727b91';
+    ctx.beginPath(); ctx.ellipse(w / 2, h * 0.7, w * 0.38, h * 0.55, 0, 0, TAU); ctx.fill();
+    for (const side of [-1, 1]) {
+      const x = w / 2 + side * w * 0.17, y = h * 0.55;
+      ctx.fillStyle = '#e7f6ff'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.105, h * 0.12, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#101327'; ctx.beginPath(); ctx.arc(x + Math.sin(t * 18) * 12, y, Math.min(w, h) * 0.055, 0, TAU); ctx.fill();
+      drawPlanet(ctx, x + Math.sin(t * 18) * 12, y, Math.min(w, h) * 0.023, side < 0 ? 210 : 35, side > 0);
+    }
+    cosmicTitle(ctx, 'THE ELEPHANT SEES IT ALL', 'One impossible second before the finale', w, h);
+  } else {
+    const p = (t - 9) / 1;
+    const r = Math.max(w, h) * (0.05 + p * 1.1);
+    const flash = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, r);
+    flash.addColorStop(0, '#fff'); flash.addColorStop(0.2, '#ffed8f');
+    flash.addColorStop(0.55, '#ff6c37'); flash.addColorStop(1, 'rgba(156,40,100,0)');
+    ctx.fillStyle = flash; ctx.fillRect(0, 0, w, h);
+    for (const spark of cosmic.sparks) {
+      const d = p * spark.speed * Math.max(w, h) * 0.9;
+      ctx.fillStyle = `hsl(${spark.hue}, 100%, 70%)`;
+      ctx.beginPath(); ctx.arc(w / 2 + Math.cos(spark.angle) * d, h / 2 + Math.sin(spark.angle) * d, spark.size * (1 - p * 0.7), 0, TAU); ctx.fill();
+    }
+    cosmicTitle(ctx, 'BOOM!', 'The elephant explodes into stardust', w, h);
+  }
+}
+
+function stepCosmicFinale(dt) {
+  if (!cosmic.active) return;
+  const before = cosmic.time;
+  cosmic.time = Math.min(10, cosmic.time + dt);
+  if (before < 9 && cosmic.time >= 9) blip('sawtooth', [800, 70, 35], 0.8, 0.22);
+  drawCosmicFinale();
+  if (cosmic.time < 10) return;
+  cosmic.active = false;
+  cosmicCanvas.style.display = 'none';
+  const tree = cosmic.tree;
+  if (tree) game.pos.set(tree.x + 8, EY + heightAt(tree.x + 8, tree.z + 8), tree.z + 8);
+  game.vel.set(0, 0, 0); game.spin.set(0, 0, 0);
+  game.quat.identity(); game.mode = 'stand'; game.hp = game.maxHp;
+  game.deadTimer = 0; game.mega = 0; game.touchTree = null;
+  game.yaw = 0; game.cooldown = 0.6;
+  setRestPose();
+  elephant.position.copy(game.pos); elephant.quaternion.copy(game.quat);
+  updateCamera(1);
+}
+
+// ---------- Loose props and cars (nothing is anchored) ----------
+// r = resting height of the centre, hit = contact radius against the elephant
+const PROP_TYPES = [
+  { file: 'real/treasure_chest_lite.glb', count: 12, size: 2.6, r: 0.9, hit: 1.3, m: 0.5, bounce: 0.45 },
+  { file: 'real/cardboard_box_01/cardboard_box_01.gltf', count: 25, size: 2.4, r: 1.0, hit: 1.3, m: 0.4, bounce: 0.4 },
+  { file: 'real/Barrel_01/Barrel_01.gltf', count: 25, size: 2.2, r: 1.0, hit: 1.1, m: 0.3, bounce: 0.5 },
+  { file: 'real/boulder_01/boulder_01.gltf', count: 20, size: 2.8, r: 1.0, hit: 1.4, m: 1.5, bounce: 0.25 },
+  { file: 'ball.glb', count: 20, size: 2.0, r: 1.0, hit: 1.0, m: 0.15, bounce: 0.85 },
+  { file: 'real/fire_hydrant_lite.glb', count: 8, size: 2.4, r: 1.1, hit: 1.2, m: 0.9, bounce: 0.3 },
+  { file: 'real/rubber_duck_toy/rubber_duck_toy.gltf', count: 8, size: 3.0, r: 1.3, hit: 1.5, m: 0.15, bounce: 0.9 },
+  { file: 'real/old_tyre/old_tyre.gltf', count: 10, size: 2.4, r: 1.0, hit: 1.2, m: 0.3, bounce: 0.8 },
+  { file: 'real/metal_trash_can/metal_trash_can.gltf', count: 8, size: 2.4, r: 1.1, hit: 1.2, m: 0.3, bounce: 0.5 },
+  { file: 'real/garden_gnome/garden_gnome.gltf', count: 8, size: 2.6, r: 1.2, hit: 1.2, m: 0.3, bounce: 0.5 },
+  { file: 'real/concrete_cat_statue/concrete_cat_statue.gltf', count: 6, size: 2.6, r: 1.2, hit: 1.3, m: 1.0, bounce: 0.3 },
+  { file: 'real/covered_car/covered_car.gltf', count: 5, size: 7.0, r: 1.0, hit: 2.4, m: 3, bounce: 0.25 },
+  { file: 'real/WetFloorSign_01/WetFloorSign_01.gltf', count: 8, size: 1.8, r: 0.9, hit: 0.9, m: 0.1, bounce: 0.6 },
+  { file: 'real/Sofa_01/Sofa_01.gltf', count: 6, size: 4.0, r: 1.0, hit: 1.8, m: 0.8, bounce: 0.3 },
+  { file: 'real/horse_statue_01/horse_statue_01.gltf', count: 6, size: 3.0, r: 1.2, hit: 1.3, m: 1.0, bounce: 0.3 },
+  { file: 'real/rock_moss_set_01_lite.glb', count: 10, size: 3.2, r: 1.0, hit: 1.5, m: 1.5, bounce: 0.2 },
+  { file: 'real/namaqualand_boulder_02_lite.glb', count: 10, size: 3.4, r: 1.2, hit: 1.6, m: 1.5, bounce: 0.2, biome: 1 },
+  { file: 'real/tree_stump_01_lite.glb', count: 10, size: 2.8, r: 0.9, hit: 1.4, m: 1.2, bounce: 0.25, biome: 2 },
+  { file: 'real/street_rat_lite.glb', count: 10, size: 3.2, r: 0.7, hit: 1.3, m: 0.3, bounce: 0.6, biome: 3 },
+  { file: 'real/dead_tree_trunk_02_mid.glb', count: 10, size: 7.0, r: 0.6, hit: 1.6, m: 2.0, bounce: 0.2, biome: 3 },
+  { file: 'car.glb', count: 8, size: 7.5, r: 1.0, hit: 2.4, m: 3, bounce: 0.3, car: true },
+];
+const props = [];
+for (const type of PROP_TYPES) {
+  for (let i = 0; i < type.count; i++) {
+    const mesh = new THREE.Group();
+    scene.add(mesh);
+    const prop = { mesh, pos: mesh.position, vel: new THREE.Vector3(), spin: new THREE.Vector3(), asleep: true, driven: false, wheels: [], ...type };
+    addModel(mesh, type.file, type.size, { rotY: type.rotY }).then(copy => {
+      if (copy && type.car) copy.traverse(o => { if (/^wheel_[fr][lr]$/.test(o.name)) prop.wheels.push(o); });
+    });
+    props.push(prop);
+  }
+}
+const cars = props.filter(p => p.car);
+
+function placeProp(p, cx, cz, minD, maxD) {
+  scatter(p.pos, cx, cz, minD, maxD);
+  // snowmen and gravestones try to land in their own biome
+  for (let tries = 0; p.biome !== undefined && tries < 8 && biomeAt(p.pos.x, p.pos.z) !== p.biome; tries++) scatter(p.pos, cx, cz, minD, maxD);
+  p.pos.y = p.r + heightAt(p.pos.x, p.pos.z);
+  p.vel.set(0, 0, 0);
+  p.mesh.quaternion.setFromAxisAngle(UP, rand(0, TAU));
+  p.asleep = true;
+}
+
+// Keeps the world endless: anything left far behind is moved somewhere around the player
+function recycleWorld(everything = false) {
+  const { x, z } = game.pos, near = everything ? 14 : 250;
+  const gone = (px, pz) => everything || Math.hypot(px - x, pz - z) > WORLD_RANGE + 80;
+  for (const t of trees) {
+    if (!gone(t.x, t.z)) continue;
+    scatter(t.group.position, x, z, everything ? 25 : near, WORLD_RANGE);
+    t.x = t.group.position.x;
+    t.z = t.group.position.z;
+    t.group.position.y = heightAt(t.x, t.z) - 0.3;
+    // each biome grows its own kind of tree
+    const kinds = BIOMES[pickBiome(t.x, t.z)].trees, file = kinds[Math.floor(rand(0, kinds.length))];
+    if (file !== t.file) {
+      t.file = file;
+      t.group.clear();
+      if (file.startsWith('lod:')) addTreeLod(t, file);
+      else addModel(t.group, file, 1, { fitHeight: true, onGround: true }).then(copy => { if (copy && t.file !== file) t.group.remove(copy); });
+    }
+  }
+  for (const p of props) if (!p.driven && gone(p.pos.x, p.pos.z)) placeProp(p, x, z, near, WORLD_RANGE);
+  for (const c of coins) {
+    if (!gone(c.mesh.position.x, c.mesh.position.z)) continue;
+    scatter(c.mesh.position, x, z, everything ? 30 : near, WORLD_RANGE);
+    c.mesh.position.y = rand(3, 22) + heightAt(c.mesh.position.x, c.mesh.position.z);
+    c.mesh.visible = true;
+    c.done = false;
+  }
+}
+
+function updateProps(dt) {
+  const hitter = game.car ? game.car.pos : game.pos, hitRadius = game.car ? CAR_RADIUS : BODY_RADIUS;
+  for (const p of props) {
+    if (p.driven) continue;
+    // contact with the elephant (or its car): over-eager response, so light props get punted
+    // and now and then the whole thing blows up
+    const dist = p.pos.distanceTo(hitter), minD = hitRadius + p.hit;
+    if (dist < minD) {
+      const n = _t.copy(hitter).sub(p.pos).divideScalar(dist || 1);
+      const vn = n.dot(game.vel) - n.dot(p.vel);
+      p.pos.addScaledVector(n, dist - minD);
+      if (vn < 0) {
+        const j = -(1 + rand(0.6, 1.8)) * vn / (1 + 1 / p.m);
+        if (game.car) game.carSpeed *= 0.92;
+        else game.vel.addScaledVector(n, j);
+        p.vel.addScaledVector(n, -j / p.m);
+      }
+      p.vel.y += rand(2, 8);
+      p.spin.copy(randVec(10));
+      p.asleep = false;
+      if (Math.random() < 0.2) {
+        const away = n.clone();
+        if (game.car) crashCar();
+        goRagdoll();
+        game.vel.addScaledVector(away, rand(20, 40));
+        game.vel.y += rand(15, 30);
+        game.spin.copy(randVec(14));
+        kickBones(20);
+      }
+    }
+    if (p.asleep) continue;
+    p.vel.y -= GRAVITY * dt;
+    if (p.vel.length() > 150) p.vel.setLength(150);
+    p.pos.addScaledVector(p.vel, dt);
+    const pg = p.r + heightAt(p.pos.x, p.pos.z);
+    if (p.pos.y < pg) {
+      p.pos.y = pg;
+      if (p.vel.y < 0) p.vel.y = p.vel.y < -1.5 ? -p.vel.y * p.bounce : 0;
+      const k = Math.pow(0.35, dt);
+      p.vel.x *= k; p.vel.z *= k;
+      p.spin.set(p.vel.z / p.r, 0, -p.vel.x / p.r);
+      if (p.vel.lengthSq() < 0.01) p.asleep = true;
+    }
+    const w = p.spin.length();
+    if (w > 1e-4) p.mesh.quaternion.premultiply(_q.setFromAxisAngle(_r.copy(p.spin).divideScalar(w), w * dt));
+  }
+}
+
+// ---------- Cars ----------
+function nearestCar() {
+  let best = null, bestD = CAR_ENTER_RANGE;
+  for (const c of cars) {
+    const d = Math.hypot(c.pos.x - game.pos.x, c.pos.z - game.pos.z);
+    if (d < bestD && Math.abs(c.pos.y - game.pos.y) < 6) { best = c; bestD = d; }
+  }
+  return best;
+}
+
+function enterCar(c) {
+  game.car = c;
+  game.carSpeed = 0;
+  game.mode = 'stand';
+  game.mega = 0;
+  game.spin.set(0, 0, 0);
+  c.driven = true;
+  c.vel.set(0, 0, 0);
+  c.pos.y = c.r + heightAt(c.pos.x, c.pos.z);
+}
+
+function leaveCar() {
+  const c = game.car;
+  if (!c) return;
+  c.driven = false;
+  c.asleep = false;
+  c.vel.copy(forward()).multiplyScalar(game.carSpeed);
+  game.car = null;
+  game.vel.copy(c.vel);
+  game.pos.x += Math.cos(game.yaw) * 4.5;
+  game.pos.z -= Math.sin(game.yaw) * 4.5;
+  game.hopTimer = rand(8, 25);
+}
+
+// hit something solid at speed: the car tumbles off one way, the elephant the other
+function crashCar() {
+  const c = game.car, f = forward(), speed = game.carSpeed;
+  leaveCar();
+  c.vel.copy(f).multiplyScalar(speed * 0.4);
+  c.vel.y = rand(10, 20);
+  c.spin.copy(randVec(8));
+  goRagdoll();
+  game.vel.copy(f).multiplyScalar(speed * 1.4);
+  game.vel.y = rand(15, 30);
+  game.spin.copy(randVec(12));
+  kickBones(20);
+}
+
+function driveStep(dt) {
+  const c = game.car;
+  const gas = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+  game.carSpeed += gas * CAR_ACCEL * dt;
+  game.carSpeed *= Math.pow(gas ? 0.75 : 0.35, dt);
+  const steer = (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0);
+  game.yaw += steer * 1.8 * THREE.MathUtils.clamp(game.carSpeed / 12, -1, 1) * dt;
+
+  const f = forward();
+  c.vel.y -= GRAVITY * dt;
+  c.pos.addScaledVector(f, game.carSpeed * dt);
+  c.pos.y += c.vel.y * dt;
+  const cg = c.r + heightAt(c.pos.x, c.pos.z);
+  if (c.pos.y <= cg + 0.05) { c.pos.y = cg; if (c.vel.y < 0) c.vel.y = 0; }
+  c.mesh.quaternion.setFromAxisAngle(UP, game.yaw);
+  for (const wheel of c.wheels) wheel.rotation.x -= game.carSpeed * dt / 0.57;
+
+  // the elephant rides on the roof
+  game.pos.set(c.pos.x, c.pos.y + c.r + EY, c.pos.z);
+  game.vel.copy(f).multiplyScalar(game.carSpeed);
+  game.vel.y = c.vel.y;
+  game.quat.slerp(_q.setFromAxisAngle(UP, game.yaw), 1 - Math.pow(0.0005, dt));
+  game.grounded = true;
+  if (mixer) {
+    walkAction.setEffectiveWeight(0);
+    idleAction.setEffectiveWeight(1);
+    mixer.update(dt);
+  }
+}
+
+// ---------- Predator gauntlet ----------
+// Each enemy has a readable wind-up and a short, dangerous lunge.
+const LEVELS = [
+  { name: 'Shadow Wolves', dmg: 9, file: 'animals/wolf.glb', size: 3.5, hp: 25, speed: 10, ram: 12, windup: 0.75, dash: 20, sense: 38 },
+  { name: 'Blood Lions', dmg: 14, file: 'animals/lion.glb', size: 4.2, hp: 45, speed: 9, ram: 20, windup: 0.9, dash: 23, sense: 40 },
+  { name: 'Night Tigers', dmg: 17, file: 'animals/tiger.glb', size: 4.3, hp: 55, speed: 12, ram: 24, windup: 0.65, dash: 27, sense: 46 },
+  { name: 'Grizzly Brutes', dmg: 22, file: 'animals/bear.glb', size: 5.2, hp: 85, speed: 7, ram: 30, windup: 1.05, dash: 18, sense: 36 },
+  { name: 'Ruin Rhinos', dmg: 28, file: 'animals/rhino.glb', size: 6.2, hp: 125, speed: 8, ram: 45, windup: 1.3, dash: 32, sense: 55 },
+  { name: 'Doom Bulls', dmg: 35, file: 'animals/real_bull.glb', size: 6.0, hp: 170, speed: 10, ram: 52, windup: 1.0, dash: 35, sense: 55 },
+];
+const ANIMAL_COUNT = 6, KILLS_PER_LEVEL = 6;
+const ATTACK_TIME = 0.36, ATTACK_RANGE = 7.5, ATTACK_COOLDOWN = 0.55;
+const levelType = () => LEVELS[Math.min(game.level, LEVELS.length - 1)];
+const levelHp = (a = null) => levelType().hp * (a?.alpha ? 2.5 : 1);
+const battleBanner = document.getElementById('battleBanner');
+let bannerTimer = 0;
+function announceBattle(title, subtitle, seconds = 3) {
+  battleBanner.innerHTML = `${title}<small>${subtitle}</small>`;
+  battleBanner.classList.add('show');
+  bannerTimer = seconds;
+}
+
+const animals = [];
+for (let i = 0; i < ANIMAL_COUNT; i++) {
+  const group = new THREE.Group();
+  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff2020, depthTest: false }));
+  const warning = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.05, 40), new THREE.MeshBasicMaterial({ color: 0xff321e, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }));
+  warning.rotation.x = -Math.PI / 2;
+  warning.visible = false;
+  warning.renderOrder = 10;
+  bar.visible = false;
+  scene.add(group, bar, warning);
+  animals.push({
+    group, bar, warning, alpha: i === 0, attackTarget: new THREE.Vector3(), state: 'chase', stateTime: 0, hitDone: false,
+    pos: new THREE.Vector3(), vel: new THREE.Vector3(), spin: new THREE.Vector3(),
+    yaw: 0, targetYaw: 0, hp: 1, dead: false, deadTimer: 0, think: 0, wander: false, ramCooldown: 0,
+    flash: 0, step: 0, token: 0, brave: true, mats: [], meshes: [], wounds: [], mixer: null, moveAction: null, idleAction: null, height: 2,
+  });
+}
+
+function spawnAnimal(a, minD = 30, maxD = 120) {
+  for (const m of a.meshes || []) clearSpots(m.material);
+  if (a.wounds) a.wounds.length = 0;
+  scatter(a.pos, game.pos.x, game.pos.z, minD, maxD);
+  a.pos.y = heightAt(a.pos.x, a.pos.z);
+  a.vel.set(0, 0, 0);
+  a.yaw = a.targetYaw = rand(0, TAU);
+  a.hp = levelHp(a);
+  a.dead = false;
+  a.state = 'chase'; a.stateTime = 0; a.hitDone = false; a.warning.visible = false;
+  a.ramCooldown = a.flash = 0;
+  a.brave = true;
+  a.group.quaternion.identity();
+  a.group.visible = true;
+  a.group.scale.setScalar(1);
+}
+
+function setLevel(level) {
+  if (level >= LEVELS.length) {
+    game.won = true;
+    for (const a of animals) { a.group.visible = false; a.bar.visible = false; a.warning.visible = false; }
+    announceBattle('YOU SURVIVED', 'The predator gauntlet is beaten · Press R to play again', Infinity);
+    blip('sine', [480, 720, 960], 1.1, 0.2);
+    return;
+  }
+  game.won = false;
+  game.level = level;
+  game.levelKills = 0;
+  const type = levelType();
+  announceBattle(`WAVE ${level + 1}: ${type.name.toUpperCase()}`, 'Watch the red danger circles · Smash, stomp, dodge, and fart');
+  for (const a of animals) {
+    const token = ++a.token;
+    a.group.clear();
+    a.mats = [];
+    a.meshes = [];
+    a.wounds = [];
+    a.mixer = a.moveAction = a.idleAction = null;
+    a.group.visible = true;
+    spawnAnimal(a, 20, 110);
+    addModel(a.group, type.file, type.size, { onGround: true, rotY: type.rotY }).then(copy => {
+      if (!copy) return;
+      if (token !== a.token) { a.group.remove(copy); return; } // the level changed while this was loading
+      const info = modelInfo[type.file];
+      a.height = info.height;
+      copy.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone(); // own material, so one animal can flash red on its own
+        makeBruisable(o.material);
+        a.meshes.push(o);
+        if (o.material.emissive) a.mats.push({ m: o.material, base: o.material.emissive.clone() });
+      });
+      const clip = re => info.clips.find(c => re.test(c.name));
+      const move = clip(/Walk$/) || clip(/Run$/) || clip(/Gallop$/) || clip(/Jump$/), idle = clip(/Idle$/);
+      if (!move && !idle) return;
+      a.mixer = new THREE.AnimationMixer(copy);
+      if (move) { a.moveAction = a.mixer.clipAction(move); a.moveAction.play(); }
+      if (idle) { a.idleAction = a.mixer.clipAction(idle); a.idleAction.play(); }
+    });
+  }
+}
+
+function damageAnimal(a, nx, nz, amount = game.damage * game.trunkMult) {
+  if (a.dead || game.won) return;
+  a.hp -= amount;
+  a.state = 'recover'; a.stateTime = 0.8; a.warning.visible = false;
+  a.flash = 0.2;
+  // the trunk lands on the side facing the elephant: bruise there, split the skin, and it bleeds
+  const centre = _t.set(a.pos.x, a.pos.y + a.height * 0.5, a.pos.z);
+  const hitPoint = new THREE.Vector3(a.pos.x - nx * levelType().size * 0.3, a.pos.y + a.height * rand(0.35, 0.75), a.pos.z - nz * levelType().size * 0.3);
+  const out = new THREE.Vector3(-nx, 0.35, -nz).normalize();
+  const strength = Math.min(2, amount / 20);
+  for (const m of a.meshes) { addSpot(m, hitPoint, levelType().size * 0.18 * strength, 0, 0.8); addSpot(m, hitPoint, levelType().size * 0.12 * strength, 1, 1); }
+  bleed(hitPoint, out, strength, a);
+  for (let i = 0; i < 4; i++) spawnPuff(centre, out, true);
+  if (elephantSkin) addSpot(elephantSkin, trunkTipWorld(), 0.3, 1, 0.8); // blood on the trunk
+  if (a.hp > 0) {
+    a.vel.set(nx * 16, 7, nz * 16);
+    return;
+  }
+  a.dead = true;
+  a.deadTimer = 3;
+  a.warning.visible = false;
+  a.vel.set(nx * rand(18, 32), rand(14, 26), nz * rand(18, 32));
+  a.spin.copy(randVec(14));
+  a.bar.visible = false;
+  for (let i = 0; i < 16; i++) spawnPuff(centre, out, true);
+  bleed(hitPoint, UP, 3, a);
+  a.poolPending = true; // a pool of blood spreads where the body comes to rest
+  game.kills++;
+  game.coins += a.alpha ? 4 : 1;
+  if (++game.levelKills >= KILLS_PER_LEVEL) setLevel(game.level + 1);
+}
+
+function updateAnimals(dt) {
+  if (game.won) return;
+  const type = levelType();
+  for (const a of animals) {
+    if (a.dead) {
+      // a dead animal is just a tumbling body that shrinks away and comes back somewhere else
+      a.deadTimer -= dt;
+      a.vel.y -= GRAVITY * dt;
+      a.pos.addScaledVector(a.vel, dt);
+      const ag = heightAt(a.pos.x, a.pos.z) + 0.4;
+      if (a.pos.y < ag) { a.pos.y = ag; a.vel.y *= -0.45; a.vel.x *= 0.7; a.vel.z *= 0.7; a.spin.multiplyScalar(0.7); }
+      const w = a.spin.length();
+      if (w > 1e-4) a.group.quaternion.premultiply(_q.setFromAxisAngle(_r.copy(a.spin).divideScalar(w), w * dt));
+      a.group.position.copy(a.pos);
+      a.group.scale.setScalar(THREE.MathUtils.clamp(a.deadTimer * 2, 0.01, 1));
+      if (a.poolPending && a.pos.y <= heightAt(a.pos.x, a.pos.z) + 0.5 && Math.hypot(a.vel.x, a.vel.z) < 3) { a.poolPending = false; bloodPool(a.pos, levelType().size * 0.9); }
+      stepWounds(a, dt);
+      if (a.deadTimer <= 0) spawnAnimal(a);
+      continue;
+    }
+    const dx = game.pos.x - a.pos.x, dz = game.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 260) { spawnAnimal(a); continue; }
+
+    // Enemies commit to the marked spot. A dodge after the warning beats the charge.
+    a.stateTime -= dt;
+    let speed = 0;
+    if (a.state === 'windup') {
+      const tx = a.attackTarget.x - a.pos.x, tz = a.attackTarget.z - a.pos.z;
+      a.targetYaw = Math.atan2(tx, tz);
+      a.warning.position.set(a.attackTarget.x, heightAt(a.attackTarget.x, a.attackTarget.z) + 0.12, a.attackTarget.z);
+      a.warning.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(a.stateTime * 18));
+      if (a.stateTime <= 0) {
+        a.state = 'dash'; a.stateTime = 0.45; a.hitDone = false; a.warning.visible = false;
+        const len = Math.hypot(tx, tz) || 1;
+        a.vel.x = tx / len * type.dash; a.vel.z = tz / len * type.dash;
+        a.vel.y = type.ram < 30 ? 4 : 0;
+        blip('sawtooth', [160, 60], 0.25, 0.12);
+      }
+    } else if (a.state === 'dash') {
+      if (a.stateTime <= 0) { a.state = 'recover'; a.stateTime = a.alpha ? 1.5 : 1.1; }
+    } else if (a.state === 'recover') {
+      if (a.stateTime <= 0) { a.state = 'chase'; a.stateTime = 0; }
+    } else if (d < type.sense && game.deadTimer <= 0) {
+      a.targetYaw = Math.atan2(dx, dz);
+      speed = type.speed * (a.alpha ? 1.12 : 1);
+      const attacking = animals.filter(b => b.state === 'windup' || b.state === 'dash').length;
+      if (d < 10 && attacking < 2 && a.ramCooldown <= 0) {
+        a.state = 'windup'; a.stateTime = type.windup * (a.alpha ? 0.8 : 1);
+        a.attackTarget.copy(game.pos);
+        a.attackTarget.y = 0;
+        a.warning.visible = true;
+        speed = 0;
+      }
+    } else {
+      a.think -= dt;
+      if (a.think <= 0) { a.think = rand(1, 3); a.targetYaw = rand(0, TAU); }
+      speed = type.speed * 0.22;
+    }
+    const turn = Math.atan2(Math.sin(a.targetYaw - a.yaw), Math.cos(a.targetYaw - a.yaw));
+    a.yaw += THREE.MathUtils.clamp(turn, -6 * dt, 6 * dt);
+    const grounded = a.pos.y <= heightAt(a.pos.x, a.pos.z) + 0.05;
+    if (grounded && a.state !== 'dash') {
+      const ease = 1 - Math.pow(0.02, dt);
+      a.vel.x += (Math.sin(a.yaw) * speed - a.vel.x) * ease;
+      a.vel.z += (Math.cos(a.yaw) * speed - a.vel.z) * ease;
+    }
+    a.vel.y -= GRAVITY * dt;
+    a.pos.addScaledVector(a.vel, dt);
+    const aG = heightAt(a.pos.x, a.pos.z);
+    if (a.pos.y <= aG + 0.05) { a.pos.y = aG; if (a.vel.y < 0) a.vel.y = 0; }
+
+    const radius = type.size * (a.alpha ? 0.58 : 0.42);
+    const touch = BODY_RADIUS + radius;
+    if (d < touch && Math.abs(game.pos.y - EY - a.pos.y) < 4 && !game.car) {
+      const nx = dx / d, nz = dz / d;
+      if (a.state === 'dash' && !a.hitDone && game.deadTimer <= 0) {
+        a.hitDone = true;
+        a.state = 'recover'; a.stateTime = 1.2;
+        a.ramCooldown = 1.0;
+        a.vel.set(-nx * 8, 5, -nz * 8);
+        if (game.dodgeTime <= 0) {
+          goRagdoll();
+          game.vel.x += nx * type.ram; game.vel.z += nz * type.ram;
+          game.vel.y += type.ram * 0.5;
+          game.spin.copy(randVec(12));
+          kickBones(20);
+          blip('square', [90, 40], 0.2, 0.3);
+          hurt(type.dmg * (a.alpha ? 1.5 : 1), a.pos);
+        } else { game.coins++; announceBattle('PERFECT DODGE', '+1 coin · Counterattack now!', 1); }
+      } else { a.pos.x -= nx * (touch - d); a.pos.z -= nz * (touch - d); }
+    }
+
+    const moving = Math.hypot(a.vel.x, a.vel.z);
+    if (a.mixer) {
+      a.moveAction?.setEffectiveWeight(a.idleAction ? Math.min(1, moving / 2) : 1);
+      a.idleAction?.setEffectiveWeight(a.moveAction ? 1 - Math.min(1, moving / 2) : 1);
+      a.mixer.update(dt * (1 + moving / 4));
+    }
+    a.step += moving * dt * 2.5;
+    a.group.position.copy(a.pos);
+    if (!a.mixer) a.group.position.y += Math.abs(Math.sin(a.step)) * type.size * 0.12; // unrigged models hop along
+    a.group.quaternion.setFromAxisAngle(UP, a.yaw);
+    const squish = 1 + Math.sin(a.step * 2) * 0.18 * Math.min(1, moving / 3); // jelly legs
+    const alphaScale = a.alpha ? 1.45 : 1;
+    a.group.scale.set(alphaScale / squish, alphaScale * squish, alphaScale / squish);
+
+    stepWounds(a, dt);
+    for (const m of a.meshes) ageSpots(m.material, dt, 0);
+    a.flash -= dt;
+    for (const { m, base } of a.mats) a.flash > 0 ? m.emissive.setRGB(1, 0, 0) : m.emissive.copy(base);
+    a.bar.visible = a.hp < levelHp(a) || a.alpha;
+    a.bar.material.color.set(a.alpha ? 0xffbb22 : 0xff2020);
+    a.bar.position.set(a.pos.x, a.pos.y + a.height * alphaScale + 0.7, a.pos.z);
+    a.bar.scale.set((a.alpha ? 4.5 : 3) * Math.max(0, a.hp) / levelHp(a), 0.3, 1);
+    a.ramCooldown -= dt;
+  }
+}
+
+// ---------- Your health ----------
+function hurt(amount, from = null) {
+  if (game.deadTimer > 0 || game.dodgeTime > 0 || (game.invuln > 0 && Number.isFinite(amount))) return;
+  if (Number.isFinite(amount)) game.invuln = 0.9;
+  // armour soaks up part of every hit (nothing saves you from Enoch Jones)
+  if (Number.isFinite(amount) && game.armor > 0) {
+    amount *= 1 - 0.2 * game.armor;
+    armorSparks(from);
+  }
+  if (elephantSkin && Number.isFinite(amount)) {
+    const hit = from ? _t.copy(from).lerp(game.pos, 0.35) : _t.copy(game.pos).add(randVec(2.5));
+    hit.y = game.pos.y + rand(-0.8, 1.2);
+    addSpot(elephantSkin, hit, 0.35 + Math.min(1.2, amount * 0.04), 0, 0.6 + amount * 0.03);
+    if (amount >= 8) {
+      addSpot(elephantSkin, hit, 0.25 + amount * 0.015, 1, 0.9); // a big hit breaks the skin
+      bleed(hit, _r.copy(hit).sub(game.pos).normalize(), Math.min(1.5, amount / 15), null);
+    }
+  }
+  game.hp -= amount;
+  game.shake = 1;
+  if (game.hp > 0) return;
+  // dead: flung into the air as a ragdoll, back on your feet a few seconds later minus half your coins
+  game.hp = 0;
+  game.deadTimer = 4;
+  game.charging = false;
+  game.mega = 0;
+  if (game.car) leaveCar();
+  goRagdoll();
+  game.vel.set(rand(-10, 10), rand(25, 40), rand(-10, 10));
+  game.spin.copy(randVec(14));
+  kickBones(30);
+  blip('sawtooth', [300, 60], 0.9, 0.3);
+}
+
+function revive() {
+  game.hp = game.maxHp;
+  clearSpots(elephantSkin?.material);
+  game.coins = Math.floor(game.coins / 2);
+  game.levelKills = 0;
+  for (const a of animals) spawnAnimal(a);
+  spawnEnoch();
+  getUp();
+}
+
+// ---------- Enoch Jones: slow, always coming, one touch kills you ----------
+const ENOCH_SPEED = 3.2, ENOCH_REACH = 3;
+const enoch = { group: new THREE.Group(), pos: new THREE.Vector3(), step: 0 };
+scene.add(enoch.group);
+addModel(enoch.group, 'real/garden_gnome/garden_gnome.gltf', 5.5, { fitHeight: true, onGround: true });
+{
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 64px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#000';
+  ctx.strokeText('ENOCH JONES', 256, 70);
+  ctx.fillStyle = '#ff2a2a';
+  ctx.fillText('ENOCH JONES', 256, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  tag.scale.set(6, 1.1, 1);
+  tag.position.y = 6.6;
+  enoch.group.add(tag);
+}
+function spawnEnoch() { scatter(enoch.pos, game.pos.x, game.pos.z, 70, 110); enoch.pos.y = heightAt(enoch.pos.x, enoch.pos.z); }
+function enochStep(dt) {
+  const dx = game.pos.x - enoch.pos.x, dz = game.pos.z - enoch.pos.z, d = Math.hypot(dx, dz) || 1;
+  if (d > 300) { spawnEnoch(); return; }
+  if (game.deadTimer <= 0) {
+    enoch.pos.x += dx / d * ENOCH_SPEED * dt;
+    enoch.pos.z += dz / d * ENOCH_SPEED * dt;
+    enoch.step += dt * 4;
+  }
+  enoch.pos.y = heightAt(enoch.pos.x, enoch.pos.z);
+  enoch.group.position.set(enoch.pos.x, enoch.pos.y + Math.abs(Math.sin(enoch.step)) * 0.4, enoch.pos.z);
+  enoch.group.rotation.y = Math.atan2(dx, dz);
+  if (d < ENOCH_REACH && game.pos.y - EY - enoch.pos.y < 4 && game.deadTimer <= 0) {
+    hurt(Infinity);
+    blip('sawtooth', [60, 30], 1.5, 0.5);
+  }
+}
+
+// ---------- Shop (B): spend coins from pickups and kills ----------
+const SHOP = [
+  { name: 'Royal Healing Tonic', desc: 'Restores every last hit point.', icon: '❤️', gem: '#d6304a', cost: 2, gain: 'Full HP!', buy: () => { game.hp = game.maxHp; } },
+  { name: 'Thicker Hide', desc: '+25 max health, and heals 25.', icon: '🛡️', gem: '#3a7bd5', cost: 4, gain: '+25 HP', buy: () => { game.maxHp += 25; game.hp += 25; } },
+  { name: 'Iron Trunk', desc: '+10 damage on every trunk smash.', icon: '💪', gem: '#c46a1a', cost: 5, gain: '+10 DMG', buy: () => { game.damage += 10; } },
+  { name: 'Telescopic Trunk', desc: 'Reach 2 m further with every swing.', icon: '📏', gem: '#7b3fc4', cost: 4, gain: '+2 m', buy: () => { game.reach += 2; } },
+  { name: 'Mega Gas Tank', desc: '+50 gas capacity, filled to the brim.', icon: '💨', gem: '#5a9e1c', cost: 4, gain: '+50 GAS', buy: () => { game.fuelMax += 50; game.fuel = game.fuelMax; } },
+  { name: 'Battle Armour', desc: 'Steel barding, then kite shields, then gilded plate. Each tier blocks 20% of damage.', icon: '🛡️', gem: '#8a8f99', cost: 6, gain: 'ARMOUR UP', max: 3, level: () => game.armor, buy: () => { game.armor++; applyArmor(); } },
+  { name: 'Extra Trunk', desc: 'Grow another trunk. +50% smash damage and a wider swing.', icon: '🐘', gem: '#9b6b4a', cost: 6, gain: '+1 TRUNK', max: 4, level: () => game.trunks, buy: () => { game.trunks++; game.trunkMult = 1 + game.trunks * 0.5; applyTrunks(); } },
+];
+const shopVeil = document.getElementById('shopVeil'), shopEl = document.getElementById('shop');
+const shopCoins = document.getElementById('shopCoins'), shopItems = document.getElementById('shopItems'), shopStats = document.getElementById('shopStats');
+document.getElementById('shopClose').addEventListener('click', () => toggleShop(false));
+shopVeil.addEventListener('click', e => { if (e.target === shopVeil) toggleShop(false); });
+for (let i = 0; i < 14; i++) {
+  const sp = document.createElement('i');
+  sp.className = 'sparkle';
+  sp.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 2.4).toFixed(2)}s`;
+  shopEl.append(sp);
+}
+SHOP.forEach((item, i) => {
+  item.owned = 0;
+  const b = item.button = document.createElement('button');
+  b.className = 'card';
+  b.style.animationDelay = `${0.08 + i * 0.06}s`;
+  b.innerHTML = `<span class="key">${i + 1}</span><span class="gem" style="background:radial-gradient(circle at 35% 30%, #fff8, ${item.gem} 55%, #0008)">${item.icon}</span>
+    <span class="name">${item.name}</span><span class="desc">${item.desc}</span>
+    <span class="foot"><span class="price"><i class="coin"></i>${item.cost}</span><span class="status"></span></span>`;
+  b.addEventListener('click', () => buy(i));
+  shopItems.append(b);
+});
+function drawShop() {
+  shopCoins.innerHTML = `<i class="coin"></i>${game.coins}`;
+  shopStats.innerHTML = `<span>❤️ ${Math.ceil(game.hp)} / ${game.maxHp}</span><span>💪 ${game.damage} damage</span><span>📏 +${game.reach} m reach</span><span>💨 ${game.fuelMax} gas</span>`;
+  SHOP.forEach(item => {
+    const maxed = item.max && item.level() >= item.max;
+    const cant = maxed || game.coins < item.cost;
+    item.button.classList.toggle('cant', cant);
+    item.button.setAttribute('aria-disabled', cant);
+    item.button.querySelector('.status').innerHTML = maxed ? '<span class="owned">MAXED</span>' : item.max && item.level() ? `<span class="owned">Tier ${item.level()} / ${item.max}</span>` : cant ? `<span class="need">Need ${item.cost - game.coins} more</span>` : item.owned ? `<span class="owned">Owned ×${item.owned}</span>` : '';
+  });
+}
+function buy(i) {
+  const item = SHOP[i];
+  if (!game.shop || !item) return;
+  if (item.max && item.level() >= item.max) { blip('square', [140, 90], 0.12, 0.12); return; }
+  if (game.coins < item.cost) { blip('square', [140, 90], 0.12, 0.12); return; }
+  game.coins -= item.cost;
+  item.owned++;
+  item.buy();
+  blip('triangle', [700, 1400, 2100], 0.25, 0.2);
+  drawShop();
+  const b = item.button;
+  b.classList.remove('bought'); void b.offsetWidth; b.classList.add('bought');
+  shopCoins.classList.remove('bump'); void shopCoins.offsetWidth; shopCoins.classList.add('bump');
+  const f = document.createElement('div');
+  f.className = 'floater';
+  f.textContent = item.gain;
+  f.style.left = `${b.offsetLeft + b.offsetWidth / 2 - 30}px`;
+  f.style.top = `${b.offsetTop + 10}px`;
+  shopItems.append(f);
+  setTimeout(() => f.remove(), 1000);
+}
+function toggleShop(open = !game.shop) {
+  game.shop = open;
+  game.charging = false;
+  shopVeil.classList.toggle('open', open);
+  drawShop();
+}
+
+// ---------- Trunk attack ----------
+function blip(wave, freqs, dur, vol) {
+  audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume?.();
+  const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freqs[0], t);
+  freqs.slice(1).forEach((f, i) => osc.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (freqs.length - 1)));
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur);
+}
+
+function startAttack() {
+  if (cosmic.active || game.won || game.attackCooldown > 0 || game.deadTimer > 0 || game.shop) return;
+  game.attack = ATTACK_TIME;
+  game.attackCooldown = ATTACK_COOLDOWN;
+  game.attackSide *= -1;
+  game.attackHit = false;
+  game.shake = Math.max(game.shake, 0.45);
+  // a shrieking trumpet: two clashing saw waves
+  blip('sawtooth', [rand(380, 460), rand(1000, 1300), 520], 0.35, 0.16);
+  blip('sawtooth', [rand(400, 480), rand(1100, 1400), 480], 0.35, 0.12);
+  if (game.mode === 'stand' && !game.car) { // lunge
+    const f = forward();
+    game.vel.x += f.x * 12; game.vel.z += f.z * 12;
+  } else if (game.mode === 'ragdoll') kickBones(18);
+}
+
+function blastAnimals(radius, damage) {
+  const targets = animals.filter(a => !a.dead && a.pos.distanceTo(game.pos) < radius && Math.abs(game.pos.y - EY - a.pos.y) < 7);
+  for (const a of targets) {
+    const dx = a.pos.x - game.pos.x, dz = a.pos.z - game.pos.z, d = Math.hypot(dx, dz) || 1;
+    damageAnimal(a, dx / d, dz / d, damage);
+  }
+  if (targets.length) { game.shake = 1; blip('square', [180, 50], 0.24, 0.16); }
+}
+
+function stomp() {
+  if (game.stompCooldown > 0 || game.deadTimer > 0 || game.won || game.shop || game.car || !game.grounded) return;
+  game.stompCooldown = 3.5;
+  game.shake = 1;
+  kickBones(15);
+  blastAnimals(9, game.damage * 1.2 * game.trunkMult);
+  for (let i = 0; i < 24; i++) spawnPuff(game.pos, randVec(1).setY(0).normalize(), false);
+  blip('sawtooth', [130, 38], 0.5, 0.2);
+}
+
+function dodge() {
+  if (game.dodgeCooldown > 0 || game.deadTimer > 0 || game.won || game.shop || game.car) return;
+  game.dodgeCooldown = 2.1;
+  game.dodgeTime = 0.55;
+  const side = (keys.ArrowLeft || keys.KeyA ? -1 : 0) + (keys.ArrowRight || keys.KeyD ? 1 : 0);
+  const direction = forward().applyAxisAngle(UP, side ? side * Math.PI / 2 : 0);
+  goRagdoll();
+  game.vel.x += direction.x * 19; game.vel.z += direction.z * 19;
+  game.vel.y = Math.max(game.vel.y, 5);
+  game.spin.add(randVec(9));
+  kickBones(18);
+  blip('sine', [540, 260], 0.18, 0.1);
+}
+
+function attackStep(dt) {
+  if (keys.KeyF) startAttack();
+  if (game.attack <= 0) return;
+  game.attack -= dt;
+  if (game.attackHit || game.attack > ATTACK_TIME * 0.6) return;
+  game.attackHit = true;
+
+  // the trunk lands: everything in front of the elephant takes 10 damage
+  const f = forward();
+  let landed = false;
+  for (const a of animals) {
+    if (a.dead) continue;
+    const dx = a.pos.x - game.pos.x, dz = a.pos.z - game.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d > ATTACK_RANGE + game.reach + levelType().size * 0.4 || Math.abs(game.pos.y - EY - a.pos.y) > 6) continue;
+    if (game.mode === 'stand' && d > 4 && (dx * f.x + dz * f.z) / d < 0.2 - game.trunks * 0.25) continue;
+    damageAnimal(a, dx / d, dz / d);
+    landed = true;
+  }
+  if (!landed) return;
+  game.shake = 1;
+  blip('sine', [140, 35], 0.18, 0.5);
+  blip('square', [900, 1700, 600], 0.22, 0.08);
+}
+
+// Layered on top of whatever pose the elephant is in: rear up, whip the whole trunk back,
+// smash it through and let it shudder, with the head thrown, jaw open and ears flared.
+const posed = []; // bones the attack bent this frame, put back before the next frame's animation
+function unpose() {
+  for (const s of posed) { s.bone.quaternion.copy(s.quat); s.bone.scale.copy(s.scale); }
+  posed.length = 0;
+}
+function attackPose() {
+  if (game.attack <= 0) return;
+  for (const bone of [...trunkBones, ...earBones, headBone, jawBone]) {
+    if (bone) posed.push({ bone, quat: bone.quaternion.clone(), scale: bone.scale.clone() });
+  }
+  const p = 1 - game.attack / ATTACK_TIME;
+  const whip = q => q < 0.3 ? -q / 0.3 : -Math.cos((q - 0.3) / 0.7 * Math.PI * 2.5) * (1 - (q - 0.3) / 0.7 * 0.6);
+  trunkBones.forEach((bone, i) => {
+    const q = Math.max(0, p - i * 0.012), w = whip(q);
+    _e.set(w * TRUNK_CURL + rand(-0.06, 0.06), rand(-0.05, 0.05), game.attackSide * Math.sin(q * Math.PI) * 0.14);
+    bone.quaternion.multiply(_q.setFromEuler(_e));
+    bone.scale.set(1, 1 + Math.sin(q * Math.PI) * 0.35, 1); // the trunk stretches as it lashes out
+  });
+  const w = whip(p);
+  headBone?.quaternion.multiply(_q.setFromEuler(_e.set(w * HEAD_THROW, 0, game.attackSide * 0.25 * Math.sin(p * Math.PI))));
+  jawBone?.quaternion.multiply(_q.setFromEuler(_e.set(JAW_OPEN * Math.sin(p * Math.PI), 0, 0)));
+  for (const ear of earBones) ear.quaternion.multiply(_q.setFromEuler(_e.set(0, 0, Math.sin(p * Math.PI * 4) * 0.5)));
+  if (game.mode === 'stand' && !game.car) {
+    elephant.quaternion.multiply(_q.setFromAxisAngle(_r.set(1, 0, 0), w < 0 ? -w * 0.4 : -w * 0.12));
+    elephant.position.y += Math.max(0, -w) * 0.9;
+  }
+}
+const TRUNK_CURL = 0.2, HEAD_THROW = 0.35, JAW_OPEN = 0.6; // radians per bone at full swing
+
+// ---------- Farting ----------
+function reset() {
+  cosmic.active = false;
+  cosmicCanvas.style.display = 'none';
+  if (game.car) leaveCar();
+  game.pos.set(0, EY + heightAt(0, 0), 0);
+  game.vel.set(0, 0, 0);
+  game.spin.set(0, 0, 0);
+  game.quat.identity();
+  Object.assign(game, { mode: 'stand', yaw: 0, fuel: FUEL_MAX, cooldown: 0, collected: 0, maxD: 0, maxH: 0, restTimer: 0, downTimer: 0, sinkTimer: 0, sinkCooldown: 0, hopTimer: 12, charging: false, charge: 0, mega: 0, megaSound: 0, touchTree: null, carSpeed: 0, kills: 0, attack: 0, attackCooldown: 0, stompCooldown: 0, dodgeCooldown: 0, dodgeTime: 0, invuln: 0, won: false, shake: 0, hp: 100, maxHp: 100, deadTimer: 0, coins: 0, damage: 18, reach: 0, fuelMax: FUEL_MAX, armor: 0, trunks: 0, trunkMult: 1 });
+  applyArmor();
+  applyTrunks();
+  clearSpots(elephantSkin?.material);
+  recycleWorld(true);
+  setLevel(0);
+  spawnEnoch();
+  placeProp(cars[0], 0, 0, 12, 12);
+  updateCamera(1);
+}
+
+function goRagdoll() {
+  if (game.mode === 'ragdoll') return;
+  game.mode = 'ragdoll';
+  game.restTimer = game.downTimer = 0;
+  setRestPose();
+}
+
+function getUp() {
+  if (game.deadTimer > 0) return;
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(game.quat);
+  game.yaw = Math.atan2(-f.x, -f.z);
+  game.mode = 'stand';
+  game.vel.set(0, 0, 0);
+  game.spin.set(0, 0, 0);
+  game.hopTimer = rand(8, 25);
+}
+
+function emitGas(count) {
+  const port = elephant.localToWorld(FART_PORT.clone());
+  const back = new THREE.Vector3(0, 0, 1).applyQuaternion(game.quat);
+  for (let i = 0; i < count; i++) spawnPuff(port, back);
+}
+
+// charge: 0 = tap, up to 1 = fully charged (which spends the whole tank on a mega fart)
+function fart(charge = 0) {
+  if (cosmic.active || game.won || game.cooldown > 0 || game.mega > 0 || game.deadTimer > 0) return;
+  game.cooldown = 0.15;
+
+  // Farting while pressed against a tree trunk: the overlap gets resolved all at once, at 10,000 mph
+  if (game.touchTree) {
+    if (charge >= 1) { startCosmicFinale(game.touchTree); return; }
+    const t = game.touchTree, side = rand(0, TAU);
+    if (game.car) leaveCar();
+    const n = new THREE.Vector3(game.pos.x - t.x + Math.cos(side) * 0.7, 0, game.pos.z - t.z + Math.sin(side) * 0.7).normalize();
+    n.y = 0.08;
+    n.normalize();
+    goRagdoll();
+    game.vel.copy(n).multiplyScalar(TRUNK_LAUNCH_SPEED);
+    game.spin.copy(randVec(16));
+    game.pos.addScaledVector(n, 3);
+    kickBones(25);
+    emitGas(24);
+    fartSound();
+    return;
+  }
+
+  if (game.fuel < FART_COST) { game.cooldown = 0.3; return; }
+  if (charge >= 1) {
+    game.mega = MEGA_TIME * game.fuel / FUEL_MAX;
+    game.megaSound = 0;
+    game.fuel = 0;
+    return;
+  }
+  game.fuel -= Math.min(game.fuel, FART_COST * (1 + 2 * charge));
+  emitGas(Math.round(16 * (1 + 2 * charge)));
+  fartSound();
+  blastAnimals(8 + charge * 9, 9 + charge * 20);
+  if (game.car) { // rocket boost
+    game.carSpeed += 30 * (1 + charge);
+    game.car.vel.y += 9 * (1 + charge);
+    return;
+  }
+  goRagdoll();
+  game.downTimer = 0;
+  const f = forward(), fwd = FART_FWD * (1 + 2 * charge);
+  game.vel.y = Math.max(game.vel.y, 0) + FART_UP * (1 + charge);
+  game.vel.x += f.x * fwd;
+  game.vel.z += f.z * fwd;
+  game.spin.add(randVec(8 + 12 * charge));
+  kickBones(10 + 15 * charge);
+}
+
+function megaStep(dt) {
+  game.mega -= dt;
+  emitGas(3);
+  game.megaSound -= dt;
+  if (game.megaSound <= 0) { game.megaSound = 0.4; fartSound(); }
+  if (game.car) {
+    game.carSpeed += 45 * dt;
+    game.car.vel.y += 22 * dt;
+    return;
+  }
+  goRagdoll();
+  game.sinkTimer = game.downTimer = 0;
+  const f = forward();
+  game.vel.y += MEGA_UP * dt;
+  game.vel.x += f.x * MEGA_FWD * dt;
+  game.vel.z += f.z * MEGA_FWD * dt;
+  game.spin.add(randVec(30 * dt));
+  kickBones(60 * dt);
+}
+
+const keys = {};
+const startCharge = () => { if (!cosmic.active && !game.charging) { game.charging = true; game.charge = 0; } };
+const releaseCharge = () => { if (game.charging) { game.charging = false; fart(game.charge); game.charge = 0; } };
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  if (cosmic.active) { if (e.code === 'KeyR') reset(); return; }
+  if (e.code === 'Space' && !e.repeat && !game.shop) startCharge();
+  if (e.code === 'KeyB' && !e.repeat) toggleShop();
+  if (e.code === 'Escape') toggleShop(false);
+  if (game.shop) { if (/^Digit[1-9]$/.test(e.code)) buy(Number(e.code.slice(5)) - 1); return; }
+  if (e.code === 'KeyR') reset();
+  if (e.code === 'KeyF') startAttack();
+  if (e.code === 'KeyQ' && !e.repeat) stomp();
+  if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) dodge();
+  if (e.code === 'KeyE' && !e.repeat) {
+    if (game.car) leaveCar();
+    else { const c = nearestCar(); if (c) enterCar(c); }
+  }
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => {
+  if (e.code === 'Space') releaseCharge();
+  keys[e.code] = false;
+});
+renderer.domElement.addEventListener('pointerdown', startCharge);
+addEventListener('pointerup', releaseCharge);
+addEventListener('blur', () => { game.charging = false; game.charge = 0; });
+
+// ---------- Elephant physics ----------
+function standStep(dt) {
+  const walk = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 0.5 : 0);
+  const target = forward().multiplyScalar(WALK_SPEED * walk * (game.inWater ? 0.6 : 1));
+  const ease = 1 - Math.pow(0.08, dt); // slidey on purpose
+  game.vel.x += (target.x - game.vel.x) * ease;
+  game.vel.z += (target.z - game.vel.z) * ease;
+  game.vel.y -= GRAVITY * dt;
+  game.pos.addScaledVector(game.vel, dt);
+  const standY = EY + heightAt(game.pos.x, game.pos.z);
+  game.grounded = game.pos.y <= standY + 0.05;
+  if (game.grounded) { game.pos.y = standY; if (game.vel.y < 0) game.vel.y = 0; }
+  game.quat.slerp(_q.setFromAxisAngle(UP, game.yaw), 1 - Math.pow(0.0005, dt));
+
+  // rare contact-solver hiccup: the elephant hops on its own, occasionally far too hard
+  game.hopTimer -= dt;
+  if (game.hopTimer <= 0 && game.grounded) {
+    game.hopTimer = rand(8, 25);
+    if (Math.random() < 0.15) {
+      goRagdoll();
+      game.vel.set(rand(-6, 6), rand(22, 38), rand(-6, 6));
+      game.spin.copy(randVec(10));
+      kickBones(15);
+    } else {
+      game.vel.y = rand(3, 9);
+      game.vel.x += rand(-4, 4);
+      game.vel.z += rand(-4, 4);
+    }
+  }
+
+  if (mixer) {
+    const speed = Math.hypot(game.vel.x, game.vel.z);
+    const w = Math.min(1, speed / 3);
+    walkAction.setEffectiveWeight(w);
+    idleAction.setEffectiveWeight(1 - w);
+    walkAction.timeScale = Math.max(0.5, speed / 2.5);
+    mixer.update(dt);
+  }
+}
+
+function ragdollStep(dt) {
+  const { pos, vel, quat, spin } = game;
+  vel.y -= GRAVITY * dt;
+  const drag = Math.pow(0.85, dt);
+  vel.x *= drag; vel.z *= drag;
+  spin.multiplyScalar(Math.pow(0.8, dt));
+  if (vel.length() > 6000) vel.setLength(6000);
+  if (spin.length() > 40) spin.setLength(40);
+  pos.addScaledVector(vel, dt);
+  const w = spin.length();
+  if (w > 1e-4) quat.premultiply(_q.setFromAxisAngle(_t.copy(spin).divideScalar(w), w * dt)).normalize();
+  game.sinkCooldown -= dt;
+  game.grounded = false;
+
+  // Ellipsoid vs ground plane: h = how far the body reaches straight down at this orientation
+  _down.set(0, -1, 0).applyQuaternion(_q.copy(quat).invert());
+  const h = Math.hypot(EX * _down.x, EY * _down.y, EZ * _down.z);
+
+  if (game.sinkTimer > 0) {
+    // clipped into the ground; when the timer runs out the "solver" shoves it back out, hard
+    game.sinkTimer -= dt;
+    if (game.sinkTimer <= 0) {
+      vel.y = 14 + Math.min(3, Math.max(0, h - (pos.y - heightAt(pos.x, pos.z)))) * 6;
+      spin.add(randVec(8));
+      kickBones(15);
+    }
+    return;
+  }
+  const gy = heightAt(pos.x, pos.z);
+  if (pos.y - gy >= h) return;
+
+  _r.set(EX * EX * _down.x, EY * EY * _down.y, EZ * EZ * _down.z).divideScalar(h).applyQuaternion(quat);
+  _vc.crossVectors(spin, _r).add(vel);
+  const vn = _vc.y;
+  if (vn < -12 && vn > -60 && game.sinkCooldown <= 0 && Math.random() < 0.04) {
+    game.sinkTimer = 0.22;
+    game.sinkCooldown = 2;
+    return;
+  }
+  pos.y = gy + h;
+  game.grounded = true;
+  if (vn >= 0) return;
+
+  // normal impulse; landings mostly thud, but a rare one gets a restitution above 1 and gains energy
+  const e = vn < -60 ? 0.1 : vn < -3 ? (Math.random() < 0.04 ? rand(0.9, 1.3) : rand(0.1, 0.35)) : 0;
+  const rxn = _t.set(-_r.z, 0, _r.x);
+  const j = -(1 + e) * vn / (1 + rxn.lengthSq() / INERTIA);
+  vel.y += j;
+  spin.addScaledVector(rxn, j / INERTIA);
+
+  const slide = Math.hypot(_vc.x, _vc.z);
+  if (slide > 1e-3) {
+    const jt = Math.min(FRICTION * j, slide / (1 + _r.lengthSq() / INERTIA));
+    const dir = new THREE.Vector3(-_vc.x / slide, 0, -_vc.z / slide);
+    vel.addScaledVector(dir, jt);
+    spin.addScaledVector(_t.crossVectors(_r, dir), jt / INERTIA);
+  }
+  if (vn < -4) {
+    kickBones(Math.min(40, -vn * 0.6));
+    if (Math.random() < 0.03) spin.multiplyScalar(4); // rare angular velocity blow-up
+  }
+}
+
+function ragdollSettle(dt) {
+  if (Math.random() < 0.05 * dt) kickBones(25); // occasional limb spasm
+  if (game.pos.y < 8) game.downTimer += dt;
+  if (game.downTimer > 8) { getUp(); return; }
+  if (game.vel.length() > 10 || game.pos.y > 6) { game.restTimer = 0; return; }
+  game.restTimer += dt;
+  if (!game.grounded) return;
+  // now and then a resting contact twitches instead of settling
+  if (Math.random() < 0.1 * dt) { const jolt = randVec(0.8); jolt.y = Math.abs(jolt.y); game.pos.add(jolt); }
+  if (Math.random() < 0.5 * dt) {
+    game.vel.y += rand(1, 4);
+    game.spin.add(randVec(3));
+  }
+  if (game.restTimer < 1.5) return;
+  if (Math.random() < 0.03) {
+    game.restTimer = 0;
+    game.vel.set(rand(-8, 8), rand(25, 40), rand(-8, 8));
+    game.spin.copy(randVec(12));
+    kickBones(20);
+  } else getUp();
+}
+
+// Trunks are solid; leaves have no collision at all
+function treeCollisions() {
+  const { pos, vel } = game;
+  game.touchTree = null;
+  for (const t of trees) {
+    const dx = pos.x - t.x, dz = pos.z - t.z, d = Math.hypot(dx, dz);
+    const reach = game.car ? 3.0 : 2.1;
+    if (d > reach + 1.3 || pos.y - BODY_RADIUS - t.group.position.y > t.h + (game.car ? 2 : 0)) continue;
+    game.touchTree = t;
+    if (!game.car && game.mega > 0 && game.mode === 'ragdoll' && d > 0 && (vel.x * dx + vel.z * dz) / d < -8) {
+      startCosmicFinale(t);
+      return;
+    }
+    const overlap = reach - d;
+    if (overlap <= 0) continue;
+    const nx = dx / (d || 1), nz = dz / (d || 1);
+    if (game.car) {
+      if (Math.abs(game.carSpeed) > 12) { crashCar(); return; }
+      game.car.pos.x += nx * overlap; game.car.pos.z += nz * overlap;
+      game.carSpeed *= -0.3;
+      continue;
+    }
+    pos.x += nx * overlap; pos.z += nz * overlap;
+    const vn = vel.x * nx + vel.z * nz;
+    if (vn < 0) { vel.x -= 1.5 * vn * nx; vel.z -= 1.5 * vn * nz; }
+  }
+}
+
+const _prevVel = new THREE.Vector3(), _accel = new THREE.Vector3(), _spinLocal = new THREE.Vector3();
+function update(dt) {
+  unpose();
+  game.attackCooldown = Math.max(0, game.attackCooldown - dt);
+  game.stompCooldown = Math.max(0, game.stompCooldown - dt);
+  game.dodgeCooldown = Math.max(0, game.dodgeCooldown - dt);
+  game.dodgeTime = Math.max(0, game.dodgeTime - dt);
+  game.invuln = Math.max(0, game.invuln - dt);
+  if (bannerTimer !== Infinity) {
+    bannerTimer = Math.max(0, bannerTimer - dt);
+    if (bannerTimer === 0) battleBanner.classList.remove('show');
+  }
+  if (!game.car) {
+    if (keys.ArrowLeft || keys.KeyA) game.yaw += TURN_SPEED * dt;
+    if (keys.ArrowRight || keys.KeyD) game.yaw -= TURN_SPEED * dt;
+  }
+  if (game.charging) game.charge = Math.min(1, game.charge + dt / CHARGE_TIME);
+  if (game.deadTimer > 0) { game.deadTimer -= dt; if (game.deadTimer <= 0) revive(); }
+  else game.hp = Math.min(game.maxHp, game.hp + dt); // slow healing
+
+  _prevVel.copy(game.vel);
+  if (game.mega > 0) megaStep(dt);
+  if (game.car) driveStep(dt);
+  else if (game.mode === 'stand') standStep(dt);
+  else {
+    ragdollStep(dt / 2);
+    ragdollStep(dt / 2);
+    if (game.pos.y < heightAt(game.pos.x, game.pos.z) - 80) { game.pos.y = 40; game.sinkTimer = 0; }
+  }
+  treeCollisions();
+  if (cosmic.active) return;
+  updateProps(dt);
+  attackStep(dt);
+  updateAnimals(dt);
+  enochStep(dt);
+  if (game.mode === 'ragdoll') {
+    ragdollSettle(dt);
+    const inv = _q.copy(game.quat).invert();
+    _accel.copy(game.vel).sub(_prevVel).divideScalar(dt).clampLength(0, 90).applyQuaternion(inv);
+    _spinLocal.copy(game.spin).applyQuaternion(inv);
+    updateFloppy(dt, _accel, _spinLocal);
+  }
+  recycleWorld();
+
+  if (game.mega <= 0 && !game.charging) game.fuel = Math.min(game.fuelMax, game.fuel + FUEL_REGEN * dt);
+  game.cooldown = Math.max(0, game.cooldown - dt);
+  game.maxH = Math.max(game.maxH, game.pos.y - EY - heightAt(game.pos.x, game.pos.z));
+  game.maxD = Math.max(game.maxD, Math.hypot(game.pos.x, game.pos.z));
+
+  elephant.position.copy(game.pos);
+  elephant.quaternion.copy(game.quat);
+  attackPose();
+
+  for (const c of coins) {
+    if (c.done) continue;
+    c.mesh.rotation.y += dt * 3;
+    if (c.mesh.position.distanceTo(game.pos) < COIN_RADIUS) {
+      c.done = true;
+      c.mesh.visible = false;
+      game.collected++;
+      game.coins++;
+    }
+  }
+
+  // the hilly patch follows the player in whole grid steps (so the hills don't swim); the far disc fills the horizon
+  ground.position.set(Math.round(game.pos.x / TERRAIN_STEP) * TERRAIN_STEP, 0, Math.round(game.pos.z / TERRAIN_STEP) * TERRAIN_STEP);
+  farGround.position.set(game.pos.x, -7, game.pos.z);
+  farGround.scale.setScalar(Math.max(1, Math.max(0, game.pos.y) * 4 / GROUND_RADIUS));
+  const biome = BIOMES[game.biome = biomeAt(game.pos.x, game.pos.z)];
+  grassMat.uniforms.uPlayer.value.copy(game.pos);
+  grassMat.uniforms.uPush.value.set(game.pos.x, game.pos.y - EY - heightAt(game.pos.x, game.pos.z), game.pos.z);
+  grassMat.uniforms.uTime.value = performance.now() / 1000;
+  grassUniforms.uSunDir.value.copy(SUN_OFFSET).normalize();
+  grassUniforms.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity * 0.25);
+  camera.getWorldDirection(grassUniforms.uCamFwd.value);
+  // no point drawing blades from way up in the sky
+  grassNear.visible = grassFar.visible = game.pos.y - heightAt(game.pos.x, game.pos.z) < 90;
+  // each biome has its own sky, light and haze: golden farm, blazing desert, white-out snow, murky swamp
+  const ease = 1 - Math.pow(0.2, dt);
+  const bw = biomeWeights(game.pos.x, game.pos.z);
+  _skyMix.setRGB(0, 0, 0); _sunMix.setRGB(0, 0, 0);
+  let sunI = 0, hemiI = 0, envI = 0, fNear = 0, fFar = 0, dom = 0;
+  BIOMES.forEach((b, i) => {
+    const w = bw[i];
+    _skyMix.r += b.skyColor.r * w; _skyMix.g += b.skyColor.g * w; _skyMix.b += b.skyColor.b * w;
+    _sunMix.r += b.sunColor.r * w; _sunMix.g += b.sunColor.g * w; _sunMix.b += b.sunColor.b * w;
+    sunI += b.sunI * w; hemiI += b.hemi * w; envI += b.env * w; fNear += b.fogNear * w; fFar += b.fogFar * w;
+    if (w > bw[dom]) dom = i;
+  });
+  fogColor.lerp(_skyMix, ease);
+  sun.color.lerp(_sunMix, ease);
+  sun.intensity += (sunI - sun.intensity) * ease;
+  hemi.intensity += (hemiI - hemi.intensity) * ease;
+  scene.environmentIntensity += (envI - scene.environmentIntensity) * ease;
+  // sky photos cross-fade; until a sky has loaded, its share goes to the farm sky
+  const sw = skyUniforms.uW.value;
+  const ws = bw.map((w, i) => skyTex[i] ? w : 0); ws[0] += 1 - ws.reduce((a, b) => a + b, 0);
+  sw.x += (ws[0] - sw.x) * ease; sw.y += (ws[1] - sw.y) * ease; sw.z += (ws[2] - sw.z) * ease; sw.w += (ws[3] - sw.w) * ease;
+  skyUniforms.uK.value.set(...BIOMES.map(b => b.skyI));
+  if (skyTex[dom] && scene.environment !== skyTex[dom]) scene.environment = skyTex[dom];
+  // fly high and the haze thins out
+  const alt = Math.max(0, game.pos.y);
+  scene.fog.near = Math.max(fNear, alt * 1.5);
+  scene.fog.far = Math.max(fFar, alt * 3.5);
+  skyUniforms.uHaze.value = 0.85 * (1 - THREE.MathUtils.smoothstep(alt, 80, 900));
+  mountainUniforms.uHazeK.value = 1 + bw[3] * 0.8 + bw[2] * 0.35;
+  // the water, the mountain ring and the weather all follow you
+  water.position.set(Math.round(game.pos.x / 8) * 8, 0, Math.round(game.pos.z / 8) * 8);
+  mountains.position.set(Math.round(game.pos.x / 50) * 50, 0, Math.round(game.pos.z / 50) * 50);
+  mountainUniforms.uCenter.value.set(mountains.position.x, mountains.position.z);
+  const nowS = performance.now() / 1000;
+  waterUniforms.uTime.value = nowS;
+  weatherUniforms.uTime.value = nowS;
+  weatherUniforms.uCam.value.copy(camera.position);
+  weatherUniforms.uViewH.value = renderer.domElement.height;
+  // wading: splashes and slower walking in water
+  const wl = waterLevelAt(game.pos.x, game.pos.z), feet = game.pos.y - EY;
+  game.inWater = feet < wl + 0.3 && bw[2] < 0.5 && wl > -50;
+  if (game.inWater && Math.hypot(game.vel.x, game.vel.z) > 2 && Math.random() < dt * 14) {
+    _fx.set(rand(-1, 1), rand(3, 6), rand(-1, 1));
+    spawnSmoke(_fy.set(game.pos.x + rand(-1.5, 1.5), wl + 0.2, game.pos.z + rand(-1.5, 1.5)), _fx, _splashCol, rand(0.5, 1.0), rand(0.5, 0.9), 0.5);
+    _fy.set(0, 1, 0);
+  }
+  const nextFar = Math.max(12000, game.pos.y * 6);
+  if (camera.far !== nextFar) { camera.far = nextFar; camera.updateProjectionMatrix(); }
+}
+
+const _skyMix = new THREE.Color(), _sunMix = new THREE.Color(), _splashCol = new THREE.Color(0.85, 0.9, 0.95);
+function updateCamera(dt) {
+  const ideal = game.pos.clone().addScaledVector(forward(), game.car ? -22 : -17);
+  // Keep the elephant in frame at any altitude; a height-proportional offset
+  // eventually put the camera hundreds of metres above it.
+  ideal.y = Math.max(heightAt(ideal.x, ideal.z) + 2, ideal.y + 4 + Math.min(16, Math.max(0, game.pos.y) * 0.015));
+  // at silly speeds a lazy camera would be left kilometres behind
+  const gap = camera.position.distanceTo(ideal);
+  const follow = Math.max(1 - Math.pow(0.01, dt), Math.min(1, game.vel.length() / 250), Math.min(1, gap / 80));
+  camera.position.lerp(ideal, follow);
+  camera.lookAt(game.pos.x, Math.max(0, game.pos.y), game.pos.z);
+  // every trunk swing rattles the camera and bleeds the edges of the screen red
+  game.shake = Math.max(0, game.shake - dt * 3);
+  if (game.shake > 0) camera.position.add(randVec(0.9 * game.shake));
+  rage.style.opacity = game.shake;
+}
+
+const hud = document.getElementById('hud'), fuelBar = document.getElementById('fuel');
+const chargeBar = document.getElementById('charge'), fuelLabel = document.getElementById('fuelLabel');
+const rage = document.getElementById('rage');
+const hpBar = document.getElementById('hp'), hpLabel = document.getElementById('hpLabel');
+const battleHud = document.getElementById('battleHud');
+let best = 0;
+try { best = Number(localStorage.getItem('elephantFartBest')) || 0; } catch {}
+
+function updateHud() {
+  const score = game.collected * 100 + Math.floor(game.maxD) + game.kills * 50 + game.level * 500;
+  const type = levelType();
+  battleHud.innerHTML = game.won ? '<b>GAUNTLET CLEARED</b>' :
+    `<b>${type.name}</b> · ${game.levelKills}/${KILLS_PER_LEVEL}<br>` +
+    `F smash ${game.attackCooldown > 0 ? game.attackCooldown.toFixed(1) : 'READY'} · Q stomp ${game.stompCooldown > 0 ? game.stompCooldown.toFixed(1) : 'READY'}<br>` +
+    `SHIFT dodge ${game.dodgeCooldown > 0 ? game.dodgeCooldown.toFixed(1) : 'READY'}`;
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('elephantFartBest', String(best)); } catch {}
+  }
+  hud.innerHTML =
+    (modelError ? '<b>Elephant model failed to load — start the game with Play.cmd</b><br>' : mixer ? '' : 'Loading elephant…<br>') +
+    `Speed: <b>${Math.round(game.vel.length() * MPH)} mph</b><br>` +
+    `Height: <b>${Math.max(0, game.pos.y - EY - heightAt(game.pos.x, game.pos.z)).toFixed(1)} m</b> (max ${game.maxH.toFixed(1)})<br>` +
+    `Distance: <b>${Math.hypot(game.pos.x, game.pos.z).toFixed(0)} m</b><br>` +
+    `Coins: <b>${game.coins}</b> (B = shop) · Biome: <b>${BIOMES[game.biome].name}</b><br>` +
+    `Wave <b>${game.level + 1}/${LEVELS.length}</b>: ${type.name} · defeated <b>${game.levelKills}/${KILLS_PER_LEVEL}</b><br>` +
+    `Score: <b>${score}</b> · Best: ${best}` +
+    (game.car ? '<br><b>E</b> = get out' : nearestCar() ? '<br><b>E</b> = drive the car' : '');
+  fuelBar.style.width = `${Math.min(100, game.mega > 0 ? game.mega / MEGA_TIME * 100 : game.fuel / game.fuelMax * 100)}%`;
+  hpBar.style.width = `${game.hp / game.maxHp * 100}%`;
+  hpLabel.textContent = game.deadTimer > 0 ? 'DEAD' : `HEALTH ${Math.ceil(game.hp)} / ${game.maxHp}`;
+  chargeBar.style.width = `${game.charge * 100}%`;
+  fuelLabel.textContent = game.mega > 0 ? `MEGA FART ${game.mega.toFixed(1)}s` : game.charge >= 1 ? 'RELEASE!' : game.charging ? 'CHARGING' : 'GAS';
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  if (cosmic.active) resizeCosmicCanvas();
+});
+
+reset();
+const _rimOffset = new THREE.Vector3();
+let last = performance.now();
+function frame(now) {
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(elapsed, 0.05);
+  last = now;
+  if (cosmic.active) {
+    stepCosmicFinale(elapsed);
+  } else if (dt > 0 && !game.shop) {
+    update(dt);
+    updatePuffs(dt);
+    animateTrunks(dt);
+    ageSpots(elephantSkin?.material, dt, game.hp >= game.maxHp ? 0.05 : 0.008);
+    updateCamera(dt);
+    updateHud();
+  }
+  sun.position.copy(game.pos).add(SUN_OFFSET);
+  sun.target.position.copy(game.pos);
+  rim.position.copy(game.pos).add(_rimOffset.set(-40, 25, -50));
+  rim.target.position.copy(game.pos);
+  updateSky();
+  composer.render();
+  governQuality(elapsed);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__fx = { godRays, bloom, grade, sunDisc, sunHalo };
+window.__env = { water, mountains, weather, skyDome, grass: [grassNear, grassFar] };
+window.__game = { applyArmor, applyTrunks, quality, grassNear, grassFar, game, fart, trees, props, cars, update, recycleWorld, spawnPuff, heightAt, enterCar, keys, animals, startAttack, setLevel, hurt, toggleShop, buy, biomeAt, BIOMES, modelInfo, trunkBones, elephant, camera, THREE, cosmic, startCosmicFinale, stepCosmicFinale };
+</script>
+</body>
+</html>

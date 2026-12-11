@@ -1,0 +1,50 @@
+Downloaded 3D models used by the game
+
+tree1.glb, tree2.glb, barrel.glb, crate.glb, rock.glb, ball.glb
+  Babylon.js Assets (villagePack, bowlingBall) - https://github.com/BabylonJS/Assets
+  Creative Commons Attribution 4.0
+
+treasure_chest/
+  "Treasure Chest" from Poly Haven - https://polyhaven.com/a/treasure_chest
+  CC0 (public domain)
+
+car.glb
+  Ferrari 458 Italia by vicent091036, from the three.js examples - https://github.com/mrdoob/three.js
+  Creative Commons Attribution
+
+animals/*.glb, goofy/*.glb, biome/*.glb
+  poly.pizza - Quaternius, Polygonal Mind, Kay Lousberg, CreativeTrio, hat_my_guy, Kenney (CC0);
+  Poly by Google, dook (CC-BY 3.0)
+
+real/ (Barrel_01, cardboard_box_01, boulder_01, dead_tree_trunk_02, dead_quiver_trunk)
+  Poly Haven - https://polyhaven.com - CC0
+
+../sky.hdr (kloofendal_48d_partly_cloudy_puresky), ../grass_real.jpg, ../snow_ground.jpg,
+../sand_ground.jpg, ../mud_ground.jpg
+  Poly Haven - CC0
+
+real/island_tree_01_{near,mid,far}.glb, real/island_tree_02_{near,mid,far}.glb
+  Reduced-detail versions of Poly Haven "Island Tree 01/02" (CC0), made for this game
+
+Realistic animals (Sloyd free model library, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/):
+  animals/real_chicken.glb  https://www.sloyd.ai/free-3d-models/model/chicken-bubr6lor
+  animals/real_duck.glb     https://www.sloyd.ai/free-3d-models/model/grotesque-zombie-ninja-duck-9r5et4qt
+  animals/real_turkey.glb   https://www.sloyd.ai/free-3d-models/model/saddled-chicken-strapped-with-bags-5jd5uu3u
+  animals/real_sheep.glb    https://www.sloyd.ai/free-3d-models/model/sheep-dlhli
+  animals/real_llama.glb    https://www.sloyd.ai/free-3d-models/model/llama-bsghg7bn
+  animals/real_horse.glb, real_donkey.glb  https://www.sloyd.ai/free-3d-models/model/packhorse-u2q4f
+  animals/real_cow.glb      https://www.sloyd.ai/free-3d-models/model/cow-1hqur
+  animals/real_bull.glb     https://www.sloyd.ai/free-3d-models/model/canvas-with-highland-cow-raised-features-i2z0gxjn
+
+More Poly Haven models (CC0, https://polyhaven.com/models), some reduced into _near/_mid/_far/_lite versions:
+  quiver_tree_01, quiver_tree_02, fir_sapling, pine_sapling_small, dead_quiver_trunk, dead_tree_trunk_02,
+  garden_gnome, rubber_duck_toy, WetFloorSign_01, Sofa_01, fire_hydrant, old_tyre, metal_trash_can,
+  horse_statue_01, concrete_cat_statue, covered_car, rock_moss_set_01, namaqualand_boulder_02,
+  tree_stump_01, street_rat, treasure_chest
+
+Armour side shields: real/kite_shield (Poly Haven, CC0)
+
+Biome skies (Poly Haven HDRIs, CC0): ../skies/qwantani_late_afternoon_puresky.hdr (desert),
+  ../skies/snow_field_puresky.hdr (snow), ../skies/wasteland_clouds_puresky.hdr (swamp)
+../waternormals.jpg: three.js examples texture (MIT)
+../../vendor/three: three.js r160 (MIT), kept locally so the game doesn't depend on unpkg.com
